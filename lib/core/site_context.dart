@@ -40,7 +40,7 @@ class SiteContext extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final match = await SiteDirectory.find(siteSlug);
+      final match = await SiteDirectory.find(siteSlug, organizationId: session.user?.organizationId);
       restaurantId = match?.id;
 
       if (restaurantId == null) {

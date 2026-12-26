@@ -1,6 +1,6 @@
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
-import '../../core/utils/string.dart';
+import 'site_labels.dart';
 import 'types.dart';
 
 bool _isId(Object? value) => value is String || value is num;
@@ -13,70 +13,42 @@ bool _isOrganization(Object? value) {
   return _isId(value['id']) && value['name'] is String && value['code'] is String;
 }
 
-bool _isRestaurantOperationalStatus(Object? value) => value == 'active' || value == 'inactive' || value == 'suspended';
-
-bool _isRestaurantSite(Object? value) {
-  if (value is! Map || value['kpis'] is! Map) {
-    return false;
-  }
-
-  final kpis = value['kpis'] as Map;
-  final category = value['category'];
-  final badgeTone = value['badgeTone'];
-
-  return _isId(value['id']) &&
-      value['code'] is String &&
-      value['name'] is String &&
-      value['city'] is String &&
-      value['address'] is String &&
-      value['imageUrl'] is String &&
-      (category == 'fine-dining' || category == 'bistro' || category == 'lab') &&
-      value['categoryLabel'] is String &&
-      value['cuisine'] is String &&
-      _isRestaurantOperationalStatus(value['status']) &&
-      value['statusLabel'] is String &&
-      value['badgeLabel'] is String &&
-      (badgeTone == 'amber' || badgeTone == 'emerald' || badgeTone == 'wine' || badgeTone == 'blue') &&
-      value['capacityLabel'] is String &&
-      value['roleLabel'] is String &&
-      kpis['revenueLabel'] is String &&
-      kpis['revenueHint'] is String &&
-      kpis['marginLabel'] is String &&
-      kpis['stockLabel'] is String &&
-      kpis['stockHint'] is String &&
-      kpis['stockNote'] is String &&
-      kpis['occupancyLabel'] is String &&
-      kpis['occupancyHint'] is String &&
-      kpis['occupancyPercent'] is num;
+RestaurantSite _toRestaurantSite(JsonMap data) {
+  final status = asString(data['status']).toLowerCase();
+  return RestaurantSite.fromJson({
+    ...data,
+    'status': status,
+    'statusLabel': restaurantStatusLabel[status] ?? status,
+    'currency': data['currencyCode'] ?? data['currency'],
+    'lat': data['latitude'] ?? data['lat'],
+    'lng': data['longitude'] ?? data['lng'],
+  });
 }
 
-Organization _toOrganization(Object? value) => Organization.fromJson(asMap(value));
-
-/// Normaliza la sede (slug, moneda, zona horaria, coordenadas y fulfillment por defecto).
-RestaurantSite _toRestaurantSite(Object? value) => RestaurantSite.fromJson(asMap(value));
-
-/// La sede puede recibir comensales y abrir atenciones.
 bool isRestaurantOpen(RestaurantSite site) => site.status == 'active';
 
-Future<List<Organization>> fetchOrganizations() async {
-  final payload = await http('/organizations');
-
-  if (payload is! List) {
-    return [];
-  }
-
-  return payload.where(_isOrganization).map(_toOrganization).toList();
+Future<List<T>> _fetchDirectory<T>(String path, T Function(JsonMap) convert, {Map<String, String> query = const {}}) async {
+  final records = <T>[];
+  var page = 1;
+  int totalPages;
+  do {
+    final uri = Uri(path: path, queryParameters: {...query, 'page': '$page', 'limit': '100'});
+    final payload = await http(uri.toString());
+    final data = asMap(payload);
+    records.addAll(asMapList(payload is List ? payload : data['items']).map(convert));
+    totalPages = asInt(asMap(data['meta'])['totalPages']);
+    page++;
+  } while (page <= totalPages);
+  return records;
 }
 
-Future<List<RestaurantSite>> fetchRestaurants() async {
-  final payload = await http('/restaurants');
+Future<List<Organization>> fetchOrganizations() => _fetchDirectory('/organizations', Organization.fromJson);
 
-  if (payload is! List) {
-    return [];
-  }
-
-  return payload.where(_isRestaurantSite).map(_toRestaurantSite).toList();
-}
+Future<List<RestaurantSite>> fetchRestaurants({String? organizationId}) => _fetchDirectory(
+      '/restaurants',
+      _toRestaurantSite,
+      query: {'organizationId': ?organizationId},
+    );
 
 RestaurantSite _storefrontSite(JsonMap data) {
   final services = {
@@ -132,7 +104,7 @@ Future<RestaurantSite?> _fetchPublicRestaurant(String path) async {
 Future<RestaurantSite?> fetchRestaurantById(String id) async {
   try {
     final payload = await http('/restaurants/$id');
-    return _isRestaurantSite(payload) ? _toRestaurantSite(payload) : null;
+    return payload is Map ? _toRestaurantSite(asMap(payload)) : null;
   } on HttpError catch (error) {
     if (error.status == 404) {
       return null;
@@ -145,188 +117,58 @@ Future<RestaurantSite?> fetchRestaurantById(String id) async {
 class RestaurantDraft {
   const RestaurantDraft({
     required this.name,
-    required this.city,
     required this.address,
-    required this.cuisine,
-    required this.status,
-    required this.statusLabel,
-    required this.category,
-    required this.categoryLabel,
     required this.currency,
     required this.timezone,
-  });
-
-  final String name;
-  final String city;
-  final String address;
-  final String cuisine;
-  final RestaurantOperationalStatus status;
-  final String statusLabel;
-  final RestaurantCategory category;
-  final String categoryLabel;
-  final String currency;
-  final String timezone;
-
-  factory RestaurantDraft.fromJson(JsonMap json) => RestaurantDraft(
-        name: asString(json['name']),
-        city: asString(json['city']),
-        address: asString(json['address']),
-        cuisine: asString(json['cuisine']),
-        status: asString(json['status']),
-        statusLabel: asString(json['statusLabel']),
-        category: asString(json['category']),
-        categoryLabel: asString(json['categoryLabel']),
-        currency: asString(json['currency']),
-        timezone: asString(json['timezone']),
-      );
-
-  JsonMap toJson() => {
-        'name': name,
-        'city': city,
-        'address': address,
-        'cuisine': cuisine,
-        'status': status,
-        'statusLabel': statusLabel,
-        'category': category,
-        'categoryLabel': categoryLabel,
-        'currency': currency,
-        'timezone': timezone,
-      };
-}
-
-class NewRestaurantDraft extends RestaurantDraft {
-  const NewRestaurantDraft({
-    required super.name,
-    required super.city,
-    required super.address,
-    required super.cuisine,
-    required super.status,
-    required super.statusLabel,
-    required super.category,
-    required super.categoryLabel,
-    required super.currency,
-    required super.timezone,
-    required this.code,
-    required this.imageUrl,
+    required this.status,
+    this.latitude,
+    this.longitude,
     this.floorsCount,
   });
 
-  final String code;
-  final String imageUrl;
-
-  /// Cantidad de pisos del local; se crean como "Piso 1", "Piso 2"… (renombrables después).
+  final String name;
+  final String address;
+  final String currency;
+  final String timezone;
+  final RestaurantOperationalStatus status;
+  final double? latitude;
+  final double? longitude;
   final int? floorsCount;
 
-  factory NewRestaurantDraft.fromJson(JsonMap json) {
-    final base = RestaurantDraft.fromJson(json);
-
-    return NewRestaurantDraft(
-      name: base.name,
-      city: base.city,
-      address: base.address,
-      cuisine: base.cuisine,
-      status: base.status,
-      statusLabel: base.statusLabel,
-      category: base.category,
-      categoryLabel: base.categoryLabel,
-      currency: base.currency,
-      timezone: base.timezone,
-      code: asString(json['code']),
-      imageUrl: asString(json['imageUrl']),
-      floorsCount: asIntOrNull(json['floorsCount']),
-    );
-  }
-
-  @override
   JsonMap toJson() => {
-        ...super.toJson(),
-        'code': code,
-        'imageUrl': imageUrl,
-        if (floorsCount != null) 'floorsCount': floorsCount,
+        'name': name,
+        'address': address.isEmpty ? null : address,
+        'currencyCode': currency,
+        'timezone': timezone,
+        if (latitude != null && longitude != null) ...{
+          'latitude': latitude,
+          'longitude': longitude,
+        },
       };
 }
 
-/// Pisos iniciales de una sede nueva.
-List<SiteFloor> _initialFloors(num count) {
-  final rounded = count.isFinite ? count.round() : 0;
-  final total = (rounded == 0 ? 1 : rounded).clamp(1, 10);
-  return List.generate(total, (index) => SiteFloor(id: 'piso-${index + 1}', name: 'Piso ${index + 1}'));
+RestaurantSite _savedRestaurant(Object? value) {
+  final data = asMap(value);
+  if (asId(data['id']).isEmpty) throw HttpError('La API devolvió una sede sin identificador.', 500);
+  return _toRestaurantSite(data);
 }
 
-/// Alta de sede: crea el restaurante y su registro operativo (plano de sala vacío).
-Future<RestaurantSite> createRestaurant(NewRestaurantDraft draft) async {
-  final restaurantDraft = draft.toJson()..remove('floorsCount');
-  final payload = await http('/restaurants', method: 'POST', body: {
-    ...restaurantDraft,
-    'slug': slugify(draft.name),
-    'badgeLabel': draft.categoryLabel,
-    'badgeTone': 'blue',
-    'capacityLabel': 'Cubiertos: —',
-    'roleLabel': 'Dirección de sede',
-    'kpis': {
-      'revenueLabel': '—',
-      'revenueHint': 'Sin datos todavía',
-      'marginLabel': '—',
-      'stockLabel': '—',
-      'stockHint': '—',
-      'stockNote': '—',
-      'occupancyLabel': '—',
-      'occupancyHint': '—',
-      'occupancyPercent': 0,
-    },
-  });
-
-  if (!_isRestaurantSite(payload)) {
-    throw HttpError('No se pudo crear la sede.', 500);
-  }
-
-  final site = _toRestaurantSite(payload);
-
-  await http('/siteOperations', method: 'POST', body: {
-    'restaurantId': site.id,
-    'shiftLabel': 'Sin turno configurado',
-    'floors': _initialFloors(draft.floorsCount ?? 1).map((floor) => floor.toJson()).toList(),
-    'kpis': {
-      'revenue': '—',
-      'revenueHint': '—',
-      'ticket': '—',
-      'margin': '—',
-      'occupancyCurrent': 0,
-      'occupancyMax': 0,
-      'occupancyDetail': '—',
-      'occupancyVip': '—',
-      'cadence': '—',
-      'cadenceHint': '—',
-      'cadenceDetail': '—',
-      'cellar': '—',
-      'cellarShare': '—',
-      'cellarDetail': '—',
-    },
-    'tables': <Object>[],
-    'staff': <Object>[],
-    'quality': {'chef': '—', 'title': '—', 'description': '—', 'imageUrl': '', 'extra': '—'},
-    'stations': <Object>[],
-    'alerts': <Object>[],
-    'cellar': {'sommelier': '—', 'champagnes': 0, 'reds': 0, 'whites': 0, 'pairingPercent': 0},
-    'brigade': {'present': 0, 'total': 0, 'kitchen': '—', 'floor': '—', 'support': '—', 'headChef': '—'},
-  });
-
-  return site;
+Future<RestaurantSite> createRestaurant(RestaurantDraft draft, {required String organizationId}) async {
+  if (organizationId.isEmpty) throw HttpError('Selecciona una organización para crear la sede.', 400);
+  final body = draft.toJson();
+  if (draft.address.isEmpty) body.remove('address');
+  return _savedRestaurant(await http('/restaurants', method: 'POST', body: {
+    ...body,
+    'organizationId': organizationId,
+    if (draft.floorsCount != null) 'floorsCount': draft.floorsCount,
+  }));
 }
 
-/// `draft & { imageUrl?: string }`: la imagen opcional va como parámetro con nombre.
-Future<RestaurantSite> updateRestaurant(String id, RestaurantDraft draft, {String? imageUrl}) async {
-  final payload = await http('/restaurants/$id', method: 'PATCH', body: {
-    ...draft.toJson(),
-    'imageUrl': ?imageUrl,
-  });
-
-  if (!_isRestaurantSite(payload)) {
-    throw HttpError('No se pudo actualizar la sede.', 500);
-  }
-
-  return _toRestaurantSite(payload);
-}
+Future<RestaurantSite> updateRestaurant(String id, RestaurantDraft draft) async =>
+    _savedRestaurant(await http('/restaurants/$id', method: 'PATCH', body: {
+      ...draft.toJson(),
+      'status': draft.status.toUpperCase(),
+    }));
 
 class OrganizationDraft {
   const OrganizationDraft({required this.name, required this.code});
@@ -347,7 +189,7 @@ Future<Organization> updateOrganization(String id, OrganizationDraft draft) asyn
     throw HttpError('No se pudo actualizar la organización.', 500);
   }
 
-  return _toOrganization(payload);
+  return Organization.fromJson(asMap(payload));
 }
 
 bool _isLiveTable(Object? value) {

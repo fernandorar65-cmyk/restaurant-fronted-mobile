@@ -1,4 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
+
+import '../../../core/config/restaurant_defaults.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/base/base_button.dart';
@@ -7,12 +12,6 @@ import '../api.dart';
 import '../site_labels.dart';
 import '../types.dart';
 
-const Map<RestaurantCategory, String> _categoryLabels = {
-  'fine-dining': 'Alta cocina',
-  'bistro': 'Cava y bistró',
-  'lab': 'I+D y laboratorio',
-};
-
 const Map<RestaurantOperationalStatus, String> _statusLabels = {
   'active': 'Activo',
   'inactive': 'Inactivo',
@@ -20,9 +19,6 @@ const Map<RestaurantOperationalStatus, String> _statusLabels = {
 };
 
 const int _maxFloors = 10;
-const String _defaultImageUrl =
-    'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&h=400&fit=crop&auto=format&q=70';
-
 /// Alta (restaurant == null) o edición de una sede.
 ///
 /// Con [onSave], la hoja guarda y queda abierta si devuelve un mensaje de error; sin él,
@@ -32,14 +28,14 @@ class RestaurantEditDialog extends StatefulWidget {
 
   /// null = alta de una sede nueva.
   final RestaurantSite? restaurant;
-  final Future<String?> Function(NewRestaurantDraft draft)? onSave;
+  final Future<String?> Function(RestaurantDraft draft)? onSave;
 
-  static Future<NewRestaurantDraft?> show(
+  static Future<RestaurantDraft?> show(
     BuildContext context, {
     RestaurantSite? restaurant,
-    Future<String?> Function(NewRestaurantDraft draft)? onSave,
+    Future<String?> Function(RestaurantDraft draft)? onSave,
   }) {
-    return showModalBottomSheet<NewRestaurantDraft>(
+    return showModalBottomSheet<RestaurantDraft>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -55,17 +51,15 @@ class RestaurantEditDialog extends StatefulWidget {
 class _RestaurantEditDialogState extends State<RestaurantEditDialog> {
   RestaurantSite? get _site => widget.restaurant;
 
-  late final TextEditingController _code = TextEditingController(text: _site?.code ?? '');
   late final TextEditingController _name = TextEditingController(text: _site?.name ?? '');
-  late final TextEditingController _city = TextEditingController(text: _site?.city ?? '');
   late final TextEditingController _address = TextEditingController(text: _site?.address ?? '');
-  late final TextEditingController _cuisine = TextEditingController(text: _site?.cuisine ?? '');
-  late final TextEditingController _imageUrl = TextEditingController(text: _site?.imageUrl ?? '');
-  late final TextEditingController _statusLabel = TextEditingController(text: _site?.statusLabel ?? 'Abierto');
-  late RestaurantCategory _category = _categoryLabels.containsKey(_site?.category) ? _site!.category : 'bistro';
   late RestaurantOperationalStatus _status = _statusLabels.containsKey(_site?.status) ? _site!.status : 'active';
-  late String _currency = _site?.currency ?? 'EUR';
-  late String _timezone = _site?.timezone ?? 'Europe/Madrid';
+  late String _currency = _site?.currency ?? defaultRestaurantCurrency;
+  late String _timezone = _site?.timezone ?? defaultRestaurantTimezone(WidgetsBinding.instance.platformDispatcher.locale);
+  late double? _latitude = _site?.lat;
+  late double? _longitude = _site?.lng;
+  bool _locating = false;
+  String? _locationError;
 
   /// Solo al crear: cuántos pisos tiene el local (se nombran Piso 1, Piso 2…).
   int _floorsCount = 1;
@@ -74,33 +68,74 @@ class _RestaurantEditDialogState extends State<RestaurantEditDialog> {
 
   @override
   void dispose() {
-    for (final controller in [_code, _name, _city, _address, _cuisine, _imageUrl, _statusLabel]) {
+    for (final controller in [_name, _address]) {
       controller.dispose();
     }
     super.dispose();
   }
 
+  Future<void> _useCurrentLocation() async {
+    setState(() {
+      _locating = true;
+      _locationError = null;
+    });
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        if (mounted) setState(() => _locationError = 'Permite el acceso a la ubicación o escribe la dirección.');
+        return;
+      }
+      final previousAddress = _address.text;
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(timeLimit: Duration(seconds: 10)),
+      );
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+      });
+      if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+        try {
+          final matches = await placemarkFromCoordinates(position.latitude, position.longitude)
+              .timeout(const Duration(seconds: 5));
+          if (!mounted || _address.text != previousAddress) return;
+          final place = matches.firstOrNull;
+          if (place != null) {
+            final address = [place.street, place.locality, place.administrativeArea]
+                .whereType<String>()
+                .map((part) => part.trim())
+                .where((part) => part.isNotEmpty)
+                .toSet()
+                .join(', ');
+            if (address.isNotEmpty) _address.text = address;
+          }
+        } catch (_) {
+          // Las coordenadas quedan disponibles aunque falle la búsqueda de la dirección.
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _locationError = 'No pudimos obtener tu ubicación. Puedes escribir la dirección.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
   Future<void> _submit() async {
-    if (_name.text.trim().isEmpty || _city.text.trim().isEmpty) {
-      setState(() => _formError = 'Indica al menos el nombre y la ciudad de la sede.');
+    if (_saving || _locating) return;
+    if (_name.text.trim().length < 2) {
+      setState(() => _formError = 'El nombre de la sede debe tener al menos 2 caracteres.');
       return;
     }
 
-    final code = _code.text.trim();
-    final imageUrl = _imageUrl.text.trim();
-    final draft = NewRestaurantDraft(
-      code: code.isNotEmpty ? code : 'SEDE-${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}',
-      imageUrl: imageUrl.isNotEmpty ? imageUrl : _defaultImageUrl,
+    final draft = RestaurantDraft(
       currency: _currency,
       timezone: _timezone,
       name: _name.text.trim(),
-      city: _city.text.trim(),
       address: _address.text.trim(),
-      cuisine: _cuisine.text.trim(),
       status: _status,
-      statusLabel: _statusLabel.text.trim(),
-      category: _category,
-      categoryLabel: _categoryLabels[_category]!,
+      latitude: _latitude,
+      longitude: _longitude,
       floorsCount: _site == null ? _floorsCount : null,
     );
 
@@ -155,25 +190,13 @@ class _RestaurantEditDialogState extends State<RestaurantEditDialog> {
         children: [
           BaseButton(label: 'Cancelar', variant: 'ghost', onPressed: () => Navigator.of(context).maybePop()),
           const Spacer(),
-          BaseButton(label: isEdit ? 'Guardar' : 'Crear sede', variant: 'primary', loading: _saving, onPressed: _submit),
+          BaseButton(label: isEdit ? 'Guardar' : 'Crear sede', variant: 'primary', loading: _saving, disabled: _locating, onPressed: _submit),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!isEdit) ...[
-            TextField(controller: _code, decoration: const InputDecoration(labelText: 'Código', hintText: 'LIM-01-MIR')),
-            gap,
-          ],
           TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nombre')),
-          gap,
-          Row(
-            children: [
-              Expanded(child: TextField(controller: _city, decoration: const InputDecoration(labelText: 'Ciudad'))),
-              const SizedBox(width: 12),
-              Expanded(child: _dropdown('Categoría', _category, _categoryLabels, (value) => setState(() => _category = value))),
-            ],
-          ),
           if (!isEdit) ...[
             gap,
             Text('PISOS DEL LOCAL', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.onSurfaceVariant, letterSpacing: 0.6)),
@@ -220,15 +243,22 @@ class _RestaurantEditDialogState extends State<RestaurantEditDialog> {
             ),
           ],
           gap,
-          TextField(controller: _address, decoration: const InputDecoration(labelText: 'Dirección')),
-          gap,
-          TextField(controller: _cuisine, decoration: const InputDecoration(labelText: 'Cocina')),
-          gap,
           TextField(
-            controller: _imageUrl,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(labelText: 'Imagen (URL)', hintText: 'https://…'),
+            controller: _address,
+            decoration: const InputDecoration(labelText: 'Dirección (opcional)'),
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _locating || _saving ? null : _useCurrentLocation,
+              icon: const Icon(Icons.my_location),
+              label: Text(_locating ? 'Buscando ubicación…' : 'Usar mi ubicación actual'),
+            ),
+          ),
+          if (_latitude != null && _longitude != null)
+            const Text('Ubicación seleccionada. Puedes editar la dirección.'),
+          if (_locationError != null)
+            Text(_locationError!, style: TextStyle(color: c.error)),
           gap,
           Row(
             children: [
@@ -238,30 +268,24 @@ class _RestaurantEditDialogState extends State<RestaurantEditDialog> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _dropdown('Zona horaria', _timezone, {for (final option in TIMEZONE_OPTIONS) option: option},
+                child: _dropdown('Zona horaria', _timezone, {for (final option in {...TIMEZONE_OPTIONS, _timezone}) option: option},
                     (value) => setState(() => _timezone = value)),
               ),
             ],
           ),
-          gap,
-          Row(
-            children: [
-              Expanded(child: _dropdown('Estado operativo', _status, _statusLabels, (value) => setState(() => _status = value))),
-              const SizedBox(width: 12),
-              Expanded(child: TextField(controller: _statusLabel, decoration: const InputDecoration(labelText: 'Descripción del estado'))),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Una sede inactiva o suspendida no aparece para los comensales y no puede abrir pedidos nuevos.',
-            style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
-          ),
+          if (isEdit) ...[
+            gap,
+            _dropdown('Estado operativo', _status, _statusLabels, (value) => setState(() => _status = value)),
+          ],
           if (_formError != null) ...[
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(8)),
-              child: Text(_formError!, style: TextStyle(fontSize: 13, color: c.onErrorContainer)),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(8)),
+                child: Text(_formError!, style: TextStyle(fontSize: 13, color: c.onErrorContainer)),
+              ),
             ),
           ],
         ],

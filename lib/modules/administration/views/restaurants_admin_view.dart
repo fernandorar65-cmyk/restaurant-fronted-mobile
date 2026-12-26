@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../stores/session_store.dart';
+import '../../../router/site_directory.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -50,7 +54,7 @@ class _RestaurantsAdminViewState extends State<RestaurantsAdminView> {
     });
 
     try {
-      _restaurants = await fetchRestaurants();
+      _restaurants = await fetchRestaurants(organizationId: context.read<SessionStore>().user?.organizationId);
     } catch (error) {
       _loadError = errorText(error, 'No se pudieron cargar las sedes.');
     } finally {
@@ -58,37 +62,23 @@ class _RestaurantsAdminViewState extends State<RestaurantsAdminView> {
     }
   }
 
-  Future<String?> _saveRestaurant(RestaurantSite? original, NewRestaurantDraft draft) async {
+  Future<String?> _saveRestaurant(RestaurantSite? original, RestaurantDraft draft) async {
     setState(() => _actionError = null);
 
     try {
       if (original != null) {
         // El código de la sede no se edita una vez creada.
-        final updated = await updateRestaurant(
-          original.id,
-          RestaurantDraft(
-            name: draft.name,
-            city: draft.city,
-            address: draft.address,
-            cuisine: draft.cuisine,
-            status: draft.status,
-            statusLabel: draft.statusLabel,
-            category: draft.category,
-            categoryLabel: draft.categoryLabel,
-            currency: draft.currency,
-            timezone: draft.timezone,
-          ),
-          imageUrl: draft.imageUrl,
-        );
+        final updated = await updateRestaurant(original.id, draft);
         if (mounted) setState(() => _restaurants = _restaurants.map((item) => item.id == updated.id ? updated : item).toList());
       } else {
-        final created = await createRestaurant(draft);
+        final created = await createRestaurant(draft, organizationId: context.read<SessionStore>().user?.organizationId ?? '');
         if (mounted) setState(() => _restaurants = [..._restaurants, created]);
       }
 
+      SiteDirectory.invalidate();
       return null;
-    } catch (_) {
-      return 'No se pudo guardar la sede.';
+    } catch (error) {
+      return errorText(error, 'No se pudo guardar la sede.');
     }
   }
 

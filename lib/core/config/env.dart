@@ -10,8 +10,8 @@ class AppConfig {
   static const String _fromEnvironment = String.fromEnvironment('API_BASE_URL');
 
   static const String _apiEnvironment = String.fromEnvironment('API_ENV', defaultValue: 'production');
-  static const String _productionUrl =
-      'https://restaurant-api-demo-huf9eucheyg3a9de.westus2-01.azurewebsites.net';
+  // static const String _productionUrl = 'https://restaurant-api-demo-huf9eucheyg3a9de.westus2-01.azurewebsites.net';
+  static const String _productionUrl = 'http://localhost:3000';
 
   /// Azure es el destino por defecto. En modo local, Android emulado usa
   /// 10.0.2.2 y las demás plataformas usan localhost.

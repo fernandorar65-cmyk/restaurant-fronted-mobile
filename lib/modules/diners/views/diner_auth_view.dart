@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -34,12 +35,14 @@ class _DinerAuthViewState extends State<DinerAuthView> {
   String? _passwordError;
   String? _formError;
   bool _isSubmitting = false;
+  bool _registrationComplete = false;
 
   @override
   void didUpdateWidget(covariant DinerAuthView oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Al cambiar de pestaña se limpian los errores del otro formulario.
     if (oldWidget.register != widget.register) {
+      _registrationComplete = false;
       _formError = null;
       _nameError = null;
       _emailError = null;
@@ -57,7 +60,7 @@ class _DinerAuthViewState extends State<DinerAuthView> {
 
   String? get _redirectTarget {
     final value = widget.redirect;
-    return value != null && value.startsWith('/') ? value : null;
+    return value != null && value.startsWith('/') && !value.startsWith('//') ? value : null;
   }
 
   void _goBack() {
@@ -66,6 +69,8 @@ class _DinerAuthViewState extends State<DinerAuthView> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting || _registrationComplete) return;
+
     setState(() {
       _formError = null;
       _nameError = widget.register ? validateName(_name.text) : null;
@@ -77,11 +82,13 @@ class _DinerAuthViewState extends State<DinerAuthView> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
+    final registering = widget.register;
     setState(() => _isSubmitting = true);
     final diner = context.read<DinerStore>();
 
     try {
-      if (widget.register) {
+      if (registering) {
         await registerCustomer(diner, _name.text, _email.text, _password.text);
       } else {
         await loginCustomer(diner, _email.text, _password.text);
@@ -91,7 +98,15 @@ class _DinerAuthViewState extends State<DinerAuthView> {
         diner.confirmTable();
       }
 
-      if (mounted) _goBack();
+      if (!mounted) return;
+      TextInput.finishAutofillContext();
+
+      if (registering) {
+        _password.clear();
+        setState(() => _registrationComplete = true);
+      } else {
+        _goBack();
+      }
     } catch (error) {
       if (mounted) setState(() => _formError = errorMessage(error, 'No se pudo completar. Inténtalo de nuevo.'));
     } finally {
@@ -114,8 +129,60 @@ class _DinerAuthViewState extends State<DinerAuthView> {
     final diner = context.watch<DinerStore>();
     final customer = diner.customer;
 
-    // Ya tiene sesión de cliente.
-    if (customer != null) {
+    if (_registrationComplete && customer != null) {
+      final redirect = _redirectTarget;
+      final hasReturn = redirect != null && redirect != Routes.dinerProfile &&
+          redirect != Routes.dinerAuth && redirect != Routes.dinerRegister;
+      final destination = hasReturn ? redirect : diner.menuRoute;
+      final action = hasReturn
+          ? 'Continuar'
+          : diner.hasRestaurant && destination != Routes.home
+              ? 'Ver la carta'
+              : 'Explorar restaurantes';
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+      return _AuthLayout(
+        register: true,
+        title: 'Tu cuenta está lista',
+        subtitle: '¡Bienvenido, ${customer.name}!',
+        hideSwitches: true,
+        leading: TweenAnimationBuilder<double>(
+          tween: Tween(begin: reduceMotion ? 1 : 0, end: 1),
+          duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
+          builder: (context, progress, child) => Opacity(
+            opacity: progress,
+            child: Transform.scale(scale: 0.82 + 0.18 * progress, child: child),
+          ),
+          child: Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(color: c.primaryContainer, shape: BoxShape.circle),
+            child: Icon(Icons.check_rounded, color: c.primaryInk, size: 38),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BaseButton(
+              label: action,
+              icon: Icons.arrow_forward_rounded,
+              variant: 'primary',
+              size: 'lg',
+              block: true,
+              onPressed: () => context.go(destination),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => context.go(Routes.dinerProfile),
+              child: const Text('Ir a mi perfil'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (customer != null && !_isSubmitting) {
       return _AuthLayout(
         register: widget.register,
         title: 'Hola, ${customer.name}',
@@ -141,14 +208,11 @@ class _DinerAuthViewState extends State<DinerAuthView> {
     return _AuthLayout(
       register: widget.register,
       title: widget.register ? 'Crea tu cuenta' : 'Ingresa a tu cuenta',
-      subtitle: 'Guarda tus visitas, preferencias y pedidos. También puedes pedir como invitado.',
+      subtitle: diner.hasTable
+          ? 'Guarda tus visitas y preferencias o sigue como invitado.'
+          : 'Guarda tus visitas y preferencias en un solo lugar.',
       loginPath: _withRedirect(Routes.dinerAuth),
       registerPath: _withRedirect(Routes.dinerRegister),
-      footer: Text(
-        'Demo: cliente@demo.com / cliente1234',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
-      ),
       child: AutofillGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,17 +259,17 @@ class _DinerAuthViewState extends State<DinerAuthView> {
             ),
             const SizedBox(height: 16),
             BaseButton(
-              label: _isSubmitting ? 'Un momento…' : (widget.register ? 'Crear cuenta' : 'Ingresar'),
+              label: widget.register ? 'Crear cuenta' : 'Ingresar',
               variant: 'primary',
               size: 'lg',
               block: true,
-              disabled: _isSubmitting,
+              loading: _isSubmitting,
               onPressed: _submit,
             ),
             if (diner.hasTable)
               TextButton(
                 style: TextButton.styleFrom(minimumSize: const Size(0, 44), foregroundColor: c.primaryInk),
-                onPressed: _continueAsGuest,
+                onPressed: _isSubmitting ? null : _continueAsGuest,
                 child: const Text('Prefiero seguir como invitado', style: TextStyle(fontWeight: FontWeight.w600)),
               ),
           ],
@@ -224,7 +288,7 @@ class _AuthLayout extends StatelessWidget {
     this.hideSwitches = false,
     this.loginPath,
     this.registerPath,
-    this.footer,
+    this.leading,
     required this.child,
   });
 
@@ -234,7 +298,7 @@ class _AuthLayout extends StatelessWidget {
   final bool hideSwitches;
   final String? loginPath;
   final String? registerPath;
-  final Widget? footer;
+  final Widget? leading;
   final Widget child;
 
   @override
@@ -300,15 +364,15 @@ class _AuthLayout extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(color: c.primaryFixed, borderRadius: BorderRadius.circular(999)),
-                            child: Text('Cliente', style: AppFonts.label(fontSize: 12, color: c.onPrimaryFixed)),
-                          ),
+                        if (leading != null) ...[
+                          Center(child: leading),
+                          const SizedBox(height: 18),
+                        ],
+                        Semantics(
+                          header: true,
+                          liveRegion: leading != null,
+                          child: Text(title, textAlign: TextAlign.center, style: AppFonts.title(fontSize: 30, color: c.heading)),
                         ),
-                        const SizedBox(height: 8),
-                        Text(title, textAlign: TextAlign.center, style: AppFonts.title(fontSize: 30, color: c.heading)),
                         if (subtitle != null) ...[
                           const SizedBox(height: 8),
                           Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
@@ -346,7 +410,6 @@ class _AuthLayout extends StatelessWidget {
                             ],
                           ),
                         ],
-                        if (footer != null) ...[const SizedBox(height: 16), footer!],
                       ],
                     ),
                   ),

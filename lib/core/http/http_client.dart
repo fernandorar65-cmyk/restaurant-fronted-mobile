@@ -32,8 +32,9 @@ String getApiErrorMessage(Object? payload, String fallback) {
     return message;
   }
 
-  if (message is List && message.isNotEmpty && message.first is String) {
-    return message.first as String;
+  if (message is List) {
+    final details = message.whereType<String>().where((item) => item.trim().isNotEmpty).join('\n');
+    if (details.isNotEmpty) return details;
   }
 
   return fallback;

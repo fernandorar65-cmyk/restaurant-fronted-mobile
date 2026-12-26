@@ -69,11 +69,17 @@ class LoginPayload {
 }
 
 class RegisterPayload {
-  const RegisterPayload({required this.name, required this.email, required this.password});
+  const RegisterPayload({
+    required this.name,
+    required this.email,
+    required this.password,
+    required this.organizationName,
+  });
 
   final String name;
   final String email;
   final String password;
+  final String organizationName;
 }
 
 class JsonUser {

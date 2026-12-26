@@ -12,7 +12,6 @@ import '../../../stores/toast_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/empty_state.dart';
 import '../../../widgets/base/skeleton_block.dart';
-import '../../auth/api.dart';
 import '../../auth/permissions.dart';
 import '../../restaurants/api.dart';
 import '../../restaurants/types.dart';
@@ -89,10 +88,11 @@ class _DashboardViewState extends State<DashboardView> {
     });
 
     try {
-      final results = await Future.wait<Object>([fetchRestaurants(), fetchOrganizations()]);
+      final results = await Future.wait<Object>([fetchRestaurants(organizationId: session.user?.organizationId), fetchOrganizations()]);
       // Cada usuario ve solo las sedes a las que tiene acceso.
       _restaurants = (results[0] as List<RestaurantSite>).where((site) => session.canAccessRestaurant(site.id)).toList();
-      _organization = (results[1] as List<Organization>).firstOrNull;
+      _organization = (results[1] as List<Organization>)
+          .where((organization) => organization.id == session.user?.organizationId).firstOrNull;
     } catch (error) {
       _loadError = errorText(error, 'No se pudo cargar el directorio de sedes.');
     } finally {
@@ -101,32 +101,34 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   /// Alta de una sede nueva con su cantidad de pisos.
-  Future<String?> _createSite(NewRestaurantDraft draft) async {
+  Future<String?> _createSite(RestaurantDraft draft) async {
     final session = context.read<SessionStore>();
     final toast = context.read<ToastStore>();
 
+    final RestaurantSite site;
     try {
-      final site = await createRestaurant(draft);
-      final user = session.user;
-
-      // Quien la creó con acceso restringido a algunas sedes, pasa a tener acceso a esta.
-      if (user != null) {
-        await grantRestaurantAccess(user.id, site.id);
-        await session.refreshUser();
-      }
-
-      await SiteDirectory.ensure(force: true);
-      await _loadDirectory();
-      final floors = draft.floorsCount ?? 1;
-      toast.show(
-        'Sede "${site.name}" creada',
-        message: 'Con $floors ${floors == 1 ? 'piso' : 'pisos'}. Ya puedes agregar sus mesas desde Gestión de mesas.',
-        tone: 'success',
-      );
-      return null;
-    } catch (_) {
-      return 'No se pudo crear la sede. Inténtalo de nuevo.';
+      site = await createRestaurant(draft, organizationId: session.user?.organizationId ?? '');
+    } catch (error) {
+      return errorText(error, 'No se pudo crear la sede. Inténtalo de nuevo.');
     }
+
+    // La API concede acceso a la nueva sede y aprovisiona sus pisos.
+    try {
+      if (session.user?.restaurantIds.isNotEmpty ?? false) await session.refreshUser();
+    } catch (_) {
+      // La actualización de permisos no revierte la creación.
+    }
+    if (!mounted) return null;
+    await _loadDirectory();
+    if (!mounted) return null;
+    SiteDirectory.invalidate();
+    final floors = draft.floorsCount ?? 1;
+    toast.show(
+      'Sede "${site.name}" creada',
+      message: 'Con $floors ${floors == 1 ? 'piso' : 'pisos'}. Ya puedes agregar sus mesas desde Gestión de mesas.',
+      tone: 'success',
+    );
+    return null;
   }
 
   void _enterSite(RestaurantSite site) {

@@ -9,27 +9,37 @@ class SiteDirectory {
   static List<RestaurantSite>? _sites;
   static Future<void>? _pending;
 
-  static Future<void> ensure({bool force = false}) async {
-    if (_sites != null && !force) {
-      return;
+  static String? _organizationId;
+
+  static void invalidate() {
+    _sites = null;
+    _pending = null;
+  }
+
+  static Future<void> ensure({String? organizationId, bool force = false}) async {
+    if (_organizationId != organizationId || force) invalidate();
+    _organizationId = organizationId;
+    if (_sites != null || organizationId == null) return;
+
+    if (_pending == null) {
+      late final Future<void> load;
+      load = fetchRestaurants(organizationId: organizationId).then((list) {
+        if (identical(_pending, load)) _sites = list;
+      }).whenComplete(() {
+        if (identical(_pending, load)) _pending = null;
+      });
+      _pending = load;
     }
-
-    _pending ??= fetchRestaurants().then((list) {
-      _sites = list;
-    }).whenComplete(() {
-      _pending = null;
-    });
-
     await _pending;
   }
 
-  /// Sede por slug (o por id). Si no la encuentra, recarga una vez por si es una sede recién creada.
-  static Future<({String id, String slug})?> find(String slugOrId) async {
-    await ensure();
+  /// Sede por slug o id. Recarga una vez si la sede acaba de crearse.
+  static Future<({String id, String slug})?> find(String slugOrId, {String? organizationId}) async {
+    await ensure(organizationId: organizationId);
     var match = lookup(slugOrId);
 
     if (match == null) {
-      await ensure(force: true);
+      await ensure(organizationId: organizationId, force: true);
       match = lookup(slugOrId);
     }
 

@@ -80,7 +80,7 @@ class _PortalShellState extends State<PortalShell> {
       return;
     }
 
-    await SiteDirectory.ensure().catchError((_) {});
+    await SiteDirectory.ensure(organizationId: context.read<SessionStore>().user?.organizationId).catchError((_) {});
     activity.watchSite(SiteDirectory.idFor(slug));
   }
 

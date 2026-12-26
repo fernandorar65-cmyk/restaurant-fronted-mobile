@@ -83,7 +83,7 @@ class _LoginViewState extends State<LoginView> {
 
       session.setSession(authSession, persist: _rememberSession);
       // La primera vista puede ser una sede: con el directorio cargado, su URL ya lleva el nombre del local.
-      await SiteDirectory.ensure();
+      await SiteDirectory.ensure(organizationId: authSession.user.organizationId);
 
       if (!mounted) return;
       final redirect = widget.redirect;

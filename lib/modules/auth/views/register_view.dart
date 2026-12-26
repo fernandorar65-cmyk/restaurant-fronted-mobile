@@ -24,6 +24,8 @@ class _RegisterViewState extends State<RegisterView> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _organization = TextEditingController();
+  String? _organizationError;
   String? _nameError;
   String? _emailError;
   String? _passwordError;
@@ -35,6 +37,7 @@ class _RegisterViewState extends State<RegisterView> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _organization.dispose();
     super.dispose();
   }
 
@@ -43,9 +46,11 @@ class _RegisterViewState extends State<RegisterView> {
       _nameError = validateName(_name.text);
       _emailError = validateEmail(_email.text);
       _passwordError = validatePassword(_password.text);
+      _organizationError = validateName(_organization.text);
     });
 
-    return _nameError == null && _emailError == null && _passwordError == null;
+    return _nameError == null && _emailError == null && _passwordError == null &&
+        _organizationError == null;
   }
 
   Future<void> _onSubmit() async {
@@ -62,7 +67,12 @@ class _RegisterViewState extends State<RegisterView> {
 
     try {
       final authSession = await register(
-        RegisterPayload(name: _name.text.trim(), email: _email.text.trim(), password: _password.text),
+        RegisterPayload(
+          name: _name.text,
+          email: _email.text,
+          password: _password.text,
+          organizationName: _organization.text,
+        ),
       );
 
       session.setSession(authSession);
@@ -126,6 +136,14 @@ class _RegisterViewState extends State<RegisterView> {
               autofillHints: const [AutofillHints.newPassword],
               placeholder: 'Mínimo 8 caracteres',
               error: _passwordError,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+            AuthTextField(
+              controller: _organization,
+              label: 'Nombre de la organización',
+              placeholder: 'Sabores del Perú',
+              error: _organizationError,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _onSubmit(),
             ),

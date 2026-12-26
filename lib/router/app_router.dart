@@ -97,7 +97,7 @@ GoRouter createRouter({required SessionStore session, required DinerStore diner}
     }
 
     try {
-      await SiteDirectory.ensure();
+      await SiteDirectory.ensure(organizationId: session.user?.organizationId);
     } catch (_) {
       // Sin conexión: la vista mostrará el error al cargar.
     }
@@ -117,7 +117,7 @@ GoRouter createRouter({required SessionStore session, required DinerStore diner}
 
       ({String id, String slug})? site;
       try {
-        site = await SiteDirectory.find(slug);
+        site = await SiteDirectory.find(slug, organizationId: session.user?.organizationId);
       } catch (_) {
         site = null;
       }

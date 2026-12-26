@@ -1,3 +1,6 @@
+import 'dart:ui';
+
+import '../../core/config/restaurant_defaults.dart';
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
 import '../restaurants/api.dart';
@@ -48,10 +51,6 @@ Future<AuthUser> _toAuthUser(JsonUser user) async {
     employeeId: user.employeeId,
   );
 }
-
-// Pendiente de migrar: el registro todavía usa las rutas de json-server y no tiene refresh token.
-Future<AuthSession> _toSession(JsonUser user) async =>
-    AuthSession(accessToken: 'json-${user.id}', refreshToken: '', user: await _toAuthUser(user));
 
 /// Vuelve a leer el usuario y su acceso (permisos actualizados, bloqueo, desactivación)
 /// con GET /api/v1/owner/me/profile. Devuelve null si la cuenta ya no puede entrar.
@@ -138,11 +137,6 @@ Future<void> logout({required String refreshToken, String? accessToken}) async {
 
 String _normalizeEmail(String email) => email.trim().toLowerCase();
 
-Future<List<JsonUser>> _findUsersByEmail(String email) async {
-  final users = await http('/users?email=${encodeQuery(email)}');
-  return asList(users).map(JsonUser.tryParse).whereType<JsonUser>().toList();
-}
-
 /// POST /api/v1/owner/auth/login: el backend valida la contraseña y devuelve los tokens
 /// junto con el acceso por organización (rol, sedes y permisos).
 Future<AuthSession> login(LoginPayload payload) async {
@@ -165,29 +159,48 @@ Future<AuthSession> login(LoginPayload payload) async {
 }
 
 Future<AuthSession> register(RegisterPayload payload) async {
-  final email = _normalizeEmail(payload.email);
-  final existingUsers = await _findUsersByEmail(email);
-
-  if (existingUsers.isNotEmpty) {
-    throw HttpError('Ya existe una cuenta con este correo', 409);
+  final names = payload.name.trim().split(RegExp(r'\s+'));
+  final data = asMap(await http(
+    '/api/v1/owner/auth/register',
+    method: 'POST',
+    authenticated: false,
+    body: {
+      'email': _normalizeEmail(payload.email),
+      'password': payload.password,
+      'firstName': names.first,
+      if (names.length > 1) 'lastName': names.skip(1).join(' '),
+      'organization': {
+        'name': payload.organizationName.trim(),
+        'currencyCode': defaultRestaurantCurrency,
+        'timezone': defaultRestaurantTimezone(PlatformDispatcher.instance.locale),
+      },
+    },
+  ));
+  final accessToken = asString(data['accessToken']);
+  final refreshToken = asString(data['refreshToken']);
+  final organizationId = asId(asMap(data['organization'])['id']);
+  final user = asMap(data['user']);
+  if (accessToken.isEmpty || refreshToken.isEmpty || organizationId.isEmpty || asId(user['id']).isEmpty) {
+    throw HttpError('Respuesta de registro inesperada', 500);
   }
 
-  final created = JsonUser.tryParse(await http('/users', method: 'POST', body: {
-    'name': payload.name.trim(),
-    'email': email,
-    'password': payload.password,
-    'isActive': true,
-    'isBlocked': false,
-    'roleId': null,
-    'restaurantIds': <String>[],
-    'employeeId': null,
-  }));
-
-  if (created == null) {
-    throw HttpError('No se pudo crear la cuenta', 500);
-  }
-
-  return _toSession(created);
+  // El alta asigna el rol OWNER con los permisos activos de la organización.
+  // El perfil del personal sincroniza los permisos efectivos en el panel.
+  return AuthSession(
+    accessToken: accessToken,
+    refreshToken: refreshToken,
+    user: _authUserFromStaff({
+      'user': user,
+      'access': [
+        {
+          'organizationId': organizationId,
+          'role': {'id': data['roleId'], 'name': 'OWNER'},
+          'allRestaurants': true,
+          'permissions': _backendPermissions.keys.toList(),
+        },
+      ],
+    }),
+  );
 }
 
 Future<JsonUser> _fetchJsonUser(String id) async {
