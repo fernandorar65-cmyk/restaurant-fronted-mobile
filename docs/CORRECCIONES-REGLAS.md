@@ -122,17 +122,23 @@ Archivo: [cart_view.dart](../lib/modules/orders/views/cart_view.dart) (antes 850
 
 ## Fase 3. Cuenta de mesa
 
-Archivo: [account_dialog.dart](../lib/modules/orders/widgets/account_dialog.dart) (842 líneas; `_paymentForm` tiene 255).
+Archivo: [account_dialog.dart](../lib/modules/orders/widgets/account_dialog.dart) (antes 842 líneas, ahora 222).
 
 **Problema:** el diálogo calcula montos, registra pagos y cierra la atención. Maneja dinero y no tiene tests.
 **Corrección:** pasar cálculos y acciones a `AccountController`, y dividir la interfaz.
 
-- [ ] Crear `AccountController`: pagos, monto a cobrar, división, cierre y cancelación
-- [ ] Extraer detalle de la cuenta, formulario de pago, historial de pagos y cancelación
-- [ ] Test: cobro total, por monto y por productos
-- [ ] Test: división entre personas y redondeo de céntimos
-- [ ] Test: un reintento conserva el `requestId` y no duplica el cobro
-- [ ] Test: la cuenta solo se cierra cuando el saldo llega a cero
+- [x] Crear `AccountController`: pagos, monto a cobrar, división, cierre y cancelación
+- [x] Extraer detalle de la cuenta, formulario de pago, historial de pagos y cancelación
+- [x] Test: cobro total, por monto y por productos
+- [x] Test: división entre personas y redondeo de céntimos
+- [x] Test: un reintento conserva el `requestId` y no duplica el cobro
+- [x] Test: la cuenta solo se cierra cuando el saldo llega a cero
+
+Errores corregidos en esta fase:
+
+- Si el pago se registraba pero fallaba el cierre, se mostraba "No se pudo registrar el pago" y la cuenta saldada no se podía cerrar. Ahora lo explica y ofrece "Cerrar cuenta".
+- Si se perdía la respuesta de un cobro, ahora se releen los pagos para comprobar si se registró. Si el registrado no coincide con el nuevo intento, se avisa.
+- Un producto rechazado mientras se cobra ya no se suma al monto.
 
 ---
 
@@ -178,6 +184,7 @@ Aplicar el mismo patrón al trabajar en cada una. Entre paréntesis, las líneas
 - [ ] `dashboard_view` (576)
 - [ ] `site_accounts_view` (517)
 - [ ] `staff_profile_view` (515)
+- [ ] Unificar `InlineAlert` (`service_ui.dart`) con `InlineNotice`: hacen lo mismo con distinto radio
 - [ ] `order_ticket_dialog` (446; `build` de 273)
 - [ ] `expense_categories_dialog` (402; `build` de 223)
 - [ ] `restaurant_site_card` (248; `build` de 232)
@@ -233,7 +240,7 @@ enum AttentionStatus {
 
 - [x] Fase 1. Base compartida
 - [x] Fase 2. Carrito
-- [ ] Fase 3. Cuenta de mesa
+- [x] Fase 3. Cuenta de mesa
 - [ ] Fase 4. Mesas y finanzas
 - [ ] Fase 5. Resto de pantallas
 - [ ] Fase 6. Arquitectura y tipos
