@@ -5,18 +5,45 @@ import '../../../core/theme/app_theme.dart';
 
 /// "Agregar" cuando no hay unidades; con unidades, botones − cantidad +.
 class QuantityStepper extends StatelessWidget {
-  const QuantityStepper({super.key, required this.quantity, required this.label, required this.onIncrease, required this.onDecrease});
+  const QuantityStepper({
+    super.key,
+    required this.quantity,
+    required this.label,
+    required this.onIncrease,
+    required this.onDecrease,
+    this.compact = false,
+  });
 
   final int quantity;
   final String label;
   final VoidCallback onIncrease;
   final VoidCallback onDecrease;
 
+  /// En la carta, el alta empieza con un botón circular `+`.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
 
     if (quantity == 0) {
+      if (compact) {
+        return Semantics(
+          button: true,
+          label: 'Agregar $label',
+          excludeSemantics: true,
+          child: Material(
+            color: c.primary,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onIncrease,
+              child: SizedBox(width: 44, height: 44, child: Icon(Icons.add_rounded, size: 22, color: c.onPrimary)),
+            ),
+          ),
+        );
+      }
+
       return Semantics(
         button: true,
         label: 'Agregar $label',

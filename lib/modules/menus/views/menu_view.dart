@@ -144,8 +144,8 @@ class _MenuViewState extends State<MenuView> {
       _site = site;
       _categories = categories;
       _products = products;
-      if (!silent || !categories.any((category) => category.id == _activeCategoryId)) {
-        _activeCategoryId = categories.isEmpty ? null : categories.first.id;
+      if (!silent || (_activeCategoryId != null && !categories.any((category) => category.id == _activeCategoryId))) {
+        _activeCategoryId = null;
       }
       for (final category in categories) {
         _sectionKeys.putIfAbsent(category.id, GlobalKey.new);
@@ -199,8 +199,6 @@ class _MenuViewState extends State<MenuView> {
       product: resolved,
       currency: _currency,
       orderable: _canOrder(diner),
-      onIncrease: () => _increase(resolved),
-      onDecrease: () => _decrease(resolved),
     );
   }
 
@@ -211,6 +209,16 @@ class _MenuViewState extends State<MenuView> {
     final viewport = RenderAbstractViewport.maybeOf(box);
     if (viewport == null) return null;
     return viewport.getOffsetToReveal(box, 0).offset - _tabsHeight;
+  }
+
+  Future<void> _scrollToAll() async {
+    setState(() => _activeCategoryId = null);
+    _revealActiveTab();
+    if (!_scroll.hasClients) return;
+
+    _isProgrammaticScroll = true;
+    await _scroll.animateTo(0, duration: const Duration(milliseconds: 450), curve: Curves.easeInOutCubic);
+    _isProgrammaticScroll = false;
   }
 
   Future<void> _scrollToCategory(String categoryId) async {
@@ -253,19 +261,19 @@ class _MenuViewState extends State<MenuView> {
     final groups = _productsByCategory;
     String? active;
 
-    for (final group in groups) {
-      final offset = _sectionOffset(group.category.id);
-      if (offset == null) continue;
-      if (offset <= current) {
-        active = group.category.id;
-      } else {
-        break;
+    if (_scroll.offset > 32) {
+      for (final group in groups) {
+        final offset = _sectionOffset(group.category.id);
+        if (offset == null) continue;
+        if (offset <= current) {
+          active = group.category.id;
+        } else {
+          break;
+        }
       }
     }
 
-    active ??= groups.isEmpty ? null : groups.first.category.id;
-
-    if (active != null && active != _activeCategoryId) {
+    if (active != _activeCategoryId) {
       setState(() => _activeCategoryId = active);
       _revealActiveTab();
     }
@@ -302,6 +310,7 @@ class _MenuViewState extends State<MenuView> {
     final groups = _productsByCategory;
     final currency = _currency;
     final showCartBar = canOrder && cart.itemCount > 0;
+    final orderingHere = diner.isReadyToOrder && site != null && diner.restaurantId == site.id;
 
     return Stack(
       children: [
@@ -316,24 +325,23 @@ class _MenuViewState extends State<MenuView> {
                 sliver: SliverList.list(
                   children: [
                     if (site != null) ...[
-                      Text(site.cuisine.toUpperCase(), style: AppFonts.eyebrow(color: c.tertiary)),
-                      const SizedBox(height: 4),
-                      const HeadingText('La carta', fontSize: 36, height: 1.05),
-                      const SizedBox(height: 4),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Icon(Icons.location_on_outlined, size: 16, color: c.outline),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              site.address,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
-                            ),
-                          ),
+                          const Expanded(child: HeadingText('Nuestra carta', fontSize: 28, height: 1.05)),
+                          if (orderingHere)
+                            Text('Pidiendo en mesa', style: AppFonts.label(fontSize: 13, fontWeight: FontWeight.w600, color: c.primaryInk)),
                         ],
                       ),
+                      if (site.address.trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          site.address,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                     ],
                     if (tableElsewhere) ...[
@@ -365,6 +373,7 @@ class _MenuViewState extends State<MenuView> {
                   tabKeys: _tabKeys,
                   controller: _tabsScroll,
                   onSelect: _scrollToCategory,
+                  onSelectAll: _scrollToAll,
                 ),
               ),
               SliverPadding(
@@ -441,7 +450,7 @@ class _MenuViewState extends State<MenuView> {
                               child: Text('${cart.itemCount}', style: AppFonts.label(fontSize: 14, fontWeight: FontWeight.w700, color: c.onDeep)),
                             ),
                             const SizedBox(width: 12),
-                            Expanded(child: Text('Ver carrito', style: AppFonts.label(fontSize: 16, color: c.onPrimary))),
+                            Expanded(child: Text('Ver tu carrito', style: AppFonts.label(fontSize: 16, color: c.onPrimary))),
                             Text(formatMoney(cart.subtotal, currency), style: AppFonts.label(fontSize: 16, color: c.onPrimary)),
                           ],
                         ),
@@ -536,25 +545,16 @@ class _CategorySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.only(bottom: 8),
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.outlineVariant.withValues(alpha: 0.5)))),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Expanded(child: HeadingText(category.name)),
-                  Text(
-                    '${items.length} ${items.length == 1 ? 'opción' : 'opciones'}',
-                    style: AppFonts.label(fontSize: 12, fontWeight: FontWeight.w500, color: c.outline),
-                  ),
-                ],
-              ),
-              if (category.description.isNotEmpty) Text(category.description, style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
+              HeadingText(category.name, fontSize: 18),
+              if (category.description.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(category.description, style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
+              ],
             ],
           ),
         ),
@@ -565,13 +565,21 @@ class _CategorySection extends StatelessWidget {
 }
 
 class _TabsDelegate extends SliverPersistentHeaderDelegate {
-  _TabsDelegate({required this.categories, required this.activeId, required this.tabKeys, required this.controller, required this.onSelect});
+  _TabsDelegate({
+    required this.categories,
+    required this.activeId,
+    required this.tabKeys,
+    required this.controller,
+    required this.onSelect,
+    required this.onSelectAll,
+  });
 
   final List<MenuCategory> categories;
   final String? activeId;
   final Map<String, GlobalKey> tabKeys;
   final ScrollController controller;
   final ValueChanged<String> onSelect;
+  final VoidCallback onSelectAll;
 
   @override
   double get minExtent => _tabsHeight;
@@ -580,7 +588,8 @@ class _TabsDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => _tabsHeight;
 
   @override
-  bool shouldRebuild(covariant _TabsDelegate oldDelegate) => oldDelegate.activeId != activeId || oldDelegate.categories != categories;
+  bool shouldRebuild(covariant _TabsDelegate oldDelegate) =>
+      oldDelegate.activeId != activeId || oldDelegate.categories != categories || oldDelegate.onSelectAll != onSelectAll;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
@@ -598,6 +607,14 @@ class _TabsDelegate extends SliverPersistentHeaderDelegate {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _CategoryTab(
+                  label: 'Todos',
+                  selected: activeId == null,
+                  onTap: onSelectAll,
+                ),
+              ),
               for (final category in categories)
                 Padding(
                   key: tabKeys[category.id],

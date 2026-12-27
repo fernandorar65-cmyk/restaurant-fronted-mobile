@@ -28,7 +28,7 @@ class CustomerShell extends StatelessWidget {
     final isHome = path == Routes.home;
     // El acceso rápido al carrito solo tiene sentido mientras se mira la carta de una sede.
     final isMenu = RegExp(r'^/[^/]+/menu$').hasMatch(path);
-    final title = (isHome ? null : diner.restaurantName) ?? 'RentaSol';
+    final title = isHome || isMenu ? 'RentaSol' : (diner.restaurantName ?? 'RentaSol');
     final items = _navItems(diner, cart);
     final selected = items.indexWhere((item) => item.matches(path));
 
@@ -47,7 +47,9 @@ class CustomerShell extends StatelessWidget {
                   children: [
                     Text(title, overflow: TextOverflow.ellipsis, style: AppFonts.title(fontSize: 16, color: c.heading)),
                     if (isHome || diner.restaurantId == null)
-                      Text('Pide desde tu mesa', style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+                      Text('Pide desde tu mesa', style: TextStyle(fontSize: 12, color: c.onSurfaceVariant))
+                    else if (isMenu && diner.restaurantName != null)
+                      Text(diner.restaurantName!, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
                   ],
                 ),
               ),

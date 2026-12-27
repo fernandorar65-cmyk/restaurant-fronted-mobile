@@ -5,172 +5,309 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../stores/cart_store.dart';
-import '../../../widgets/base/base_dialog.dart';
 import '../types.dart';
 import 'menu_product_card.dart';
-import 'quantity_stepper.dart';
 
-/// Detalle de un producto de la carta (hoja inferior). La cantidad se lee del carrito en vivo.
+/// Detalle de un producto de la carta (hoja inferior). Los textos salen de la carta pública.
 Future<void> showMenuProductDetailDialog(
   BuildContext context, {
   required MenuProduct product,
   required String currency,
   required bool orderable,
-  required VoidCallback onIncrease,
-  required VoidCallback onDecrease,
 }) {
-  return showBaseDialog<void>(
-    context,
-    title: product.name,
-    builder: (context) => MenuProductDetailDialog(product: product),
-    footerBuilder: (context) => _DetailFooter(
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (sheetContext) => MenuProductDetailDialog(
       product: product,
       currency: currency,
       orderable: orderable,
-      onIncrease: onIncrease,
-      onDecrease: onDecrease,
     ),
   );
 }
 
-/// Contenido del detalle: imagen, etiquetas, descripción, ingredientes, presentación y alérgenos.
-class MenuProductDetailDialog extends StatelessWidget {
-  const MenuProductDetailDialog({super.key, required this.product});
+/// Contenido del detalle: foto, precio, descripción y solo los datos que trajo la API.
+class MenuProductDetailDialog extends StatefulWidget {
+  const MenuProductDetailDialog({
+    super.key,
+    required this.product,
+    required this.currency,
+    required this.orderable,
+  });
 
   final MenuProduct product;
+  final String currency;
+  final bool orderable;
+
+  @override
+  State<MenuProductDetailDialog> createState() => _MenuProductDetailDialogState();
+}
+
+class _MenuProductDetailDialogState extends State<MenuProductDetailDialog> {
+  late final TextEditingController _notes;
+  late int _quantity;
+
+  MenuProduct get product => widget.product;
+
+  @override
+  void initState() {
+    super.initState();
+    final cart = context.read<CartStore>();
+    final inCart = cart.quantityOf(product.id);
+    _quantity = inCart > 0 ? inCart : 1;
+    final notes = cart.items.where((item) => item.productId == product.id).firstOrNull?.notes ?? '';
+    _notes = TextEditingController(text: notes);
+  }
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  void _syncCart() {
+    if (!widget.orderable || !product.isAvailable) return;
+    final cart = context.read<CartStore>();
+    final current = cart.quantityOf(product.id);
+
+    if (_quantity <= 0) {
+      if (current > 0) cart.removeItem(product.id);
+      return;
+    }
+
+    if (current == 0) {
+      cart.addItem(productId: product.id, name: product.name, price: product.price, quantity: _quantity);
+    } else if (current != _quantity) {
+      cart.setQuantity(product.id, _quantity);
+    }
+
+    cart.setNotes(product.id, _notes.text.trim());
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final media = MediaQuery.of(context);
     final description = product.longDescription.isNotEmpty ? product.longDescription : product.description;
+    final inCart = context.watch<CartStore>().quantityOf(product.id);
+    final showPortion = product.portion.trim().isNotEmpty;
+    final showTime = (product.prepMinutes ?? 0) > 0;
 
-    Widget sectionTitle(String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(text.toUpperCase(), style: AppFonts.eyebrow(color: c.outline)),
-        );
-
-    Widget pill(IconData icon, String text) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: c.surfaceContainerLowest.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 4)],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 14, color: c.onSurface),
-              const SizedBox(width: 6),
-              Text(text, style: AppFonts.label(fontSize: 12, color: c.onSurface)),
-            ],
-          ),
-        );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AspectRatio(
-          aspectRatio: 4 / 3,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              MenuProductImage(url: product.imageUrl, radius: 16),
-              if (product.portion.isNotEmpty || (product.prepMinutes ?? 0) > 0)
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  right: 12,
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if ((product.prepMinutes ?? 0) > 0)
-                        Semantics(
-                          label: 'Tiempo de preparación: ${product.prepMinutes} min',
-                          excludeSemantics: true,
-                          child: pill(Icons.schedule_rounded, '${product.prepMinutes} min'),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: media.size.height * 0.94),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Stack(
+                      children: [
+                        AspectRatio(
+                          aspectRatio: 16 / 10,
+                          child: MenuProductImage(url: product.imageUrl, radius: 20),
                         ),
-                      if (product.portion.isNotEmpty) pill(Icons.people_outline_rounded, product.portion),
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: Material(
+                            color: c.surfaceContainerLowest,
+                            shape: const CircleBorder(),
+                            child: IconButton(
+                              tooltip: 'Cerrar',
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              icon: Icon(Icons.close_rounded, color: c.onSurface),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: Text(product.name, style: AppFonts.title(fontSize: 24, color: c.heading, height: 1.15))),
+                        const SizedBox(width: 12),
+                        Text(formatMoney(product.price, widget.currency), style: AppFonts.title(fontSize: 22, color: c.heading)),
+                      ],
+                    ),
+                    if (description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(description, style: TextStyle(fontSize: 15, height: 1.45, color: c.onSurfaceVariant)),
                     ],
+                    if (product.tags.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Wrap(spacing: 6, runSpacing: 6, children: [for (final tag in product.tags) MenuTagChip(tag: tag, large: true)]),
+                    ],
+                    if (showPortion || showTime) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          if (showPortion)
+                            Expanded(
+                              child: _InfoCard(
+                                icon: Icons.restaurant_outlined,
+                                label: 'Porción',
+                                value: product.portion,
+                              ),
+                            ),
+                          if (showPortion && showTime) const SizedBox(width: 10),
+                          if (showTime)
+                            Expanded(
+                              child: _InfoCard(
+                                icon: Icons.schedule_rounded,
+                                label: 'Tiempo aprox.',
+                                value: '${product.prepMinutes} min',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (product.presentation.trim().isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text('Presentación', style: AppFonts.label(fontSize: 14, color: c.onSurface)),
+                      const SizedBox(height: 8),
+                      Text(product.presentation, style: TextStyle(fontSize: 14, height: 1.45, color: c.onSurfaceVariant)),
+                    ],
+                    if (product.ingredients.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text('Ingredientes', style: AppFonts.label(fontSize: 14, color: c.onSurface)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final ingredient in product.ingredients)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(color: c.surfaceContainerLow, borderRadius: BorderRadius.circular(999)),
+                              child: Text(ingredient, style: TextStyle(fontSize: 13, color: c.onSurface)),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (product.allergens.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text('Alérgenos', style: AppFonts.label(fontSize: 14, color: c.onSurface)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final allergen in product.allergens)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(999)),
+                              child: Text(allergen, style: AppFonts.label(fontSize: 12, color: c.onErrorContainer)),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (widget.orderable && product.isAvailable) ...[
+                      const SizedBox(height: 20),
+                      Text('Observaciones para cocina', style: AppFonts.label(fontSize: 15, color: c.heading)),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _notes,
+                        minLines: 3,
+                        maxLines: 5,
+                        maxLength: 500,
+                        textInputAction: TextInputAction.done,
+                        onChanged: (value) {
+                          if (inCart > 0) context.read<CartStore>().setNotes(product.id, value.trim());
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Ej: poco picante, sin cebolla, término medio',
+                          counterText: '',
+                          filled: true,
+                          fillColor: c.surfaceContainerLow,
+                          contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: c.outlineVariant),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: c.outlineVariant.withValues(alpha: 0.7)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: c.primary, width: 1.5),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: c.outlineVariant.withValues(alpha: 0.5)))),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: _DetailFooter(
+                    product: product,
+                    currency: widget.currency,
+                    orderable: widget.orderable,
+                    quantity: _quantity,
+                    inCart: inCart,
+                    onDecrease: () => setState(() => _quantity = (_quantity - 1).clamp(0, 99)),
+                    onIncrease: () => setState(() => _quantity = (_quantity + 1).clamp(1, 99)),
+                    onConfirm: () {
+                      _syncCart();
+                      Navigator.of(context).maybePop();
+                    },
                   ),
                 ),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
-        if (product.tags.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Wrap(spacing: 6, runSpacing: 6, children: [for (final tag in product.tags) MenuTagChip(tag: tag, large: true)]),
-        ],
-        const SizedBox(height: 16),
-        Text(description, style: TextStyle(fontSize: 16, height: 1.5, color: c.onSurface)),
-        if (product.ingredients.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          sectionTitle('Ingredientes'),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final ingredient in product.ingredients)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: c.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: c.outlineVariant.withValues(alpha: 0.4)),
-                  ),
-                  child: Text(ingredient, style: TextStyle(fontSize: 14, color: c.onSurface)),
-                ),
-            ],
-          ),
-        ],
-        if (product.presentation.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          sectionTitle('Presentación'),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: c.surfaceContainerLow, borderRadius: BorderRadius.circular(12)),
-            child: Row(
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: c.surfaceContainerLow, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: c.heading),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.room_service_outlined, size: 20, color: c.primaryInk),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(product.presentation, style: TextStyle(fontSize: 14, height: 1.5, color: c.onSurfaceVariant)),
-                ),
+                Text(label, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+                Text(value, style: AppFonts.label(fontSize: 14, color: c.onSurface)),
               ],
             ),
           ),
         ],
-        if (product.allergens.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          sectionTitle('Alérgenos'),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(Icons.warning_amber_rounded, size: 16, color: c.warning),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
-                    children: [
-                      const TextSpan(text: 'Contiene '),
-                      TextSpan(
-                        text: product.allergens.join(', '),
-                        style: TextStyle(fontWeight: FontWeight.w600, color: c.onSurface),
-                      ),
-                      const TextSpan(text: '.'),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -180,28 +317,32 @@ class _DetailFooter extends StatelessWidget {
     required this.product,
     required this.currency,
     required this.orderable,
-    required this.onIncrease,
+    required this.quantity,
+    required this.inCart,
     required this.onDecrease,
+    required this.onIncrease,
+    required this.onConfirm,
   });
 
   final MenuProduct product;
   final String currency;
   final bool orderable;
-  final VoidCallback onIncrease;
+  final int quantity;
+  final int inCart;
   final VoidCallback onDecrease;
+  final VoidCallback onIncrease;
+  final VoidCallback onConfirm;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final quantity = context.watch<CartStore>().quantityOf(product.id);
-    final priceStyle = AppFonts.headline(fontSize: 20, color: c.onSurface);
 
     if (!product.isAvailable) {
       return Row(
         children: [
-          Expanded(child: Text(formatMoney(product.price, currency), style: priceStyle)),
+          Expanded(child: Text(formatMoney(product.price, currency), style: AppFonts.headline(fontSize: 20, color: c.onSurface))),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(color: c.surfaceContainer, borderRadius: BorderRadius.circular(999)),
             child: Text('Agotado', style: AppFonts.label(fontSize: 14, color: c.onSurfaceVariant)),
           ),
@@ -209,48 +350,77 @@ class _DetailFooter extends StatelessWidget {
       );
     }
 
-    if (orderable && quantity == 0) {
-      return Material(
-        color: c.primary,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onIncrease,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Icon(Icons.add_rounded, color: c.onPrimary),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text('Agregar a la orden', style: AppFonts.label(fontSize: 16, color: c.onPrimary))),
-                  Text(formatMoney(product.price, currency), style: AppFonts.label(fontSize: 16, color: c.onPrimary)),
-                ],
+    if (!orderable) {
+      return Text(formatMoney(product.price, currency), style: AppFonts.headline(fontSize: 20, color: c.onSurface));
+    }
+
+    final total = formatMoney(product.price * (quantity < 1 ? 1 : quantity), currency);
+    final label = inCart > 0 ? 'Actualizar · $total' : 'Agregar · $total';
+
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(color: c.surfaceContainerLow, borderRadius: BorderRadius.circular(999)),
+          child: Row(
+            children: [
+              _RoundIconButton(icon: Icons.remove_rounded, tooltip: 'Quitar una unidad', onTap: onDecrease),
+              SizedBox(
+                width: 28,
+                child: Text('$quantity', textAlign: TextAlign.center, style: AppFonts.label(fontSize: 16, fontWeight: FontWeight.w700, color: c.onSurface)),
+              ),
+              _RoundIconButton(icon: Icons.add_rounded, tooltip: 'Agregar una unidad', onTap: onIncrease, filled: true),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Material(
+            color: quantity < 1 && inCart == 0 ? c.surfaceContainer : c.primary,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: quantity < 1 && inCart == 0 ? null : onConfirm,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  child: Text(
+                    quantity < 1 && inCart > 0 ? 'Quitar de la orden' : label,
+                    style: AppFonts.label(fontSize: 15, color: quantity < 1 && inCart == 0 ? c.onSurfaceVariant : c.onPrimary),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      );
-    }
+      ],
+    );
+  }
+}
 
-    if (orderable) {
-      return Row(
-        children: [
-          QuantityStepper(quantity: quantity, label: product.name, onIncrease: onIncrease, onDecrease: onDecrease),
-          const Spacer(),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('En tu orden', style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
-              Text(formatMoney(product.price * quantity, currency), style: priceStyle),
-            ],
-          ),
-        ],
-      );
-    }
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({required this.icon, required this.tooltip, required this.onTap, this.filled = false});
 
-    return Text(formatMoney(product.price, currency), style: priceStyle);
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: filled ? c.primary : Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 18, color: filled ? c.onPrimary : c.onSurface)),
+        ),
+      ),
+    );
   }
 }
