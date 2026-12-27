@@ -179,6 +179,15 @@ GoRouter createRouter({required SessionStore session, required DinerStore diner}
           ),
           GoRoute(path: '/menu', redirect: (context, state) => diner.menuRoute),
           GoRoute(path: '/cart', name: 'cart', builder: (context, state) => const CartView()),
+          GoRoute(
+            path: '/mi-pedido',
+            name: 'my-order',
+            redirect: (context, state) {
+              final id = diner.attentionId;
+              return id != null ? Routes.orderStatus(id) : null;
+            },
+            builder: (context, state) => const MyOrderEmptyView(),
+          ),
           GoRoute(path: '/pedido/entrega', name: 'checkout-fulfillment', builder: (context, state) => const FulfillmentView()),
           GoRoute(path: '/pago', name: 'checkout', builder: (context, state) => const CheckoutView()),
           GoRoute(path: '/pago/listo', name: 'checkout-result', builder: (context, state) => const CheckoutResultView()),

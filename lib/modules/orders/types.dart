@@ -14,6 +14,7 @@ class Attention {
     this.guestName,
     this.customerId,
     this.cancellationReason,
+    this.attentionNumber,
   });
 
   final String id;
@@ -28,6 +29,9 @@ class Attention {
   final String? customerId;
   final String? cancellationReason;
 
+  /// Código corto de la atención (`A-7KX2QF`). Null en el modelo anterior.
+  final String? attentionNumber;
+
   factory Attention.fromJson(JsonMap json) => Attention(
     id: asId(json['id']),
     restaurantId: asId(json['restaurantId']),
@@ -38,6 +42,7 @@ class Attention {
     guestName: asStringOrNull(json['guestName']),
     customerId: json['customerId'] is String ? json['customerId'] as String : null,
     cancellationReason: json['cancellationReason'] is String ? json['cancellationReason'] as String : null,
+    attentionNumber: asStringOrNull(json['attentionNumber']),
   );
 
   JsonMap toJson() => {
@@ -50,6 +55,7 @@ class Attention {
     'guestName': guestName,
     'customerId': customerId,
     'cancellationReason': cancellationReason,
+    'attentionNumber': attentionNumber,
   };
 
   Attention copyWith({
@@ -62,6 +68,7 @@ class Attention {
     String? guestName,
     String? customerId,
     String? cancellationReason,
+    String? attentionNumber,
   }) => Attention(
     id: id ?? this.id,
     restaurantId: restaurantId ?? this.restaurantId,
@@ -72,6 +79,7 @@ class Attention {
     guestName: guestName ?? this.guestName,
     customerId: customerId ?? this.customerId,
     cancellationReason: cancellationReason ?? this.cancellationReason,
+    attentionNumber: attentionNumber ?? this.attentionNumber,
   );
 }
 
@@ -247,6 +255,7 @@ class AttentionWithProducts extends Attention {
     super.guestName,
     super.customerId,
     super.cancellationReason,
+    super.attentionNumber,
     required this.products,
   });
 
@@ -262,6 +271,7 @@ class AttentionWithProducts extends Attention {
     guestName: attention.guestName,
     customerId: attention.customerId,
     cancellationReason: attention.cancellationReason,
+    attentionNumber: attention.attentionNumber,
     products: products,
   );
 

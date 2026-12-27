@@ -7,22 +7,51 @@ import 'package:provider/provider.dart';
 import '../../../core/polling.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/utils/time.dart';
 import '../../../router/routes.dart';
 import '../../../stores/diner_store.dart';
 import '../../../stores/toast_store.dart';
 import '../../../widgets/base/base_button.dart';
+import '../../../widgets/base/empty_state.dart';
 import '../../../widgets/base/skeleton_block.dart';
-import '../../../widgets/base/status_badge.dart';
-import '../../../widgets/feedback/confirm.dart';
 import '../../../widgets/feedback/diner_notice.dart';
-import '../../restaurants/api.dart';
+import '../../menus/api.dart';
 import '../api.dart';
+import '../customer_api.dart';
 import '../order_status_labels.dart';
-import '../rounds.dart';
 import '../types.dart';
-import '../../../widgets/base/page_header.dart';
+
+/// Entrada de Mi pedido cuando todavía no hay una atención abierta.
+class MyOrderEmptyView extends StatelessWidget {
+  const MyOrderEmptyView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final diner = context.watch<DinerStore>();
+    final canOrder = diner.isReadyToOrder;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text('Mi pedido', style: AppFonts.title(fontSize: 32, height: 1.05, color: c.heading)),
+        const SizedBox(height: 20),
+        EmptyState(
+          icon: 'inbox',
+          title: 'Aún no hay un pedido',
+          message: canOrder
+              ? 'Cuando envíes platos a cocina, aquí verás cómo va tu orden.'
+              : 'Escanea el QR de tu mesa para pedir y seguir tu orden.',
+          child: BaseButton(
+            label: canOrder ? 'Ver la carta' : 'Elegir una sede',
+            variant: 'primary',
+            onPressed: () => context.go(canOrder ? diner.menuRoute : Routes.home),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// Seguimiento del pedido del comensal (/orders/:attentionId). Se actualiza cada 6 s.
 class OrderStatusView extends StatefulWidget {
@@ -41,12 +70,12 @@ class _OrderStatusViewState extends State<OrderStatusView> {
 
   Attention? _attention;
   List<OrderedProduct> _products = [];
-  late String _currency = context.read<DinerStore>().currency;
   bool _hasConnectionError = false;
   bool _isLoading = true;
-  bool _isRequestingAccount = false;
   String? _actionError;
   Map<String, OrderedProductStatus>? _previousStatuses;
+  String? _estimatedReadyAt;
+  Map<String, int> _prepMinutes = {};
 
   @override
   void initState() {
@@ -99,8 +128,6 @@ class _OrderStatusViewState extends State<OrderStatusView> {
       diner.restaurantId == _attention!.restaurantId &&
       diner.tableNumber == _attention!.tableNumber;
 
-  double get _total => _products.where((product) => isBillableProduct(product.status)).fold(0, (sum, product) => sum + product.subtotal);
-
   /// Resumen en una frase de lo más relevante para el comensal ahora mismo.
   ({String tone, String title, String text}) get _summary {
     final active = _products.where((product) => isBillableProduct(product.status)).toList();
@@ -112,21 +139,21 @@ class _OrderStatusViewState extends State<OrderStatusView> {
     if (ready > 0) {
       return (
         tone: 'success',
-        title: '¡${ready == 1 ? 'Un producto está listo' : '$ready productos están listos'}!',
-        text: 'En un momento te los llevan a la mesa.',
+        title: 'Tu pedido está listo',
+        text: 'En preparación',
       );
     }
 
     if (preparing > 0) {
-      return (tone: 'progress', title: 'Tu pedido se está preparando', text: 'La cocina está con $preparing producto(s).');
+      return (tone: 'progress', title: 'Tu pedido está en cocina', text: 'En preparación');
     }
 
     if (sent > 0) {
-      return (tone: 'waiting', title: 'Esperando confirmación', text: 'El restaurante está revisando tu pedido.');
+      return (tone: 'waiting', title: 'Tu pedido fue recibido', text: 'Recibido');
     }
 
     if (active.isNotEmpty) {
-      return (tone: 'success', title: 'Todo servido. ¡Buen provecho!', text: '¿Te apetece algo más? Puedes seguir pidiendo.');
+      return (tone: 'success', title: 'Tu pedido ya está en la mesa', text: 'En tu mesa');
     }
 
     return (tone: 'waiting', title: 'Aún no hay productos', text: 'Elige algo de la carta para empezar.');
@@ -171,17 +198,25 @@ class _OrderStatusViewState extends State<OrderStatusView> {
 
   Future<void> _loadAttention() async {
     final id = widget.attentionId;
+    final diner = context.read<DinerStore>();
 
     try {
-      final results = await Future.wait([fetchAttentionById(id), fetchOrderedProductsByAttention(id)]);
-      final fetchedAttention = results[0] as Attention?;
-      final fetchedProducts = results[1] as List<OrderedProduct>;
-
+      final detail = await fetchCustomerAttention(diner, id);
       if (!mounted || id != widget.attentionId) return;
 
+      final fetchedAttention = detail?.attention;
+      final fetchedProducts = detail?.products ?? const <OrderedProduct>[];
+
       if (fetchedAttention != null && (_attention == null || _attention!.restaurantId != fetchedAttention.restaurantId)) {
-        final site = await fetchRestaurantById(fetchedAttention.restaurantId);
-        _currency = site?.currency ?? _currency;
+        try {
+          final menu = await fetchPublicMenu(fetchedAttention.restaurantId);
+          _prepMinutes = {
+            for (final product in menu.products)
+              if ((product.prepMinutes ?? 0) > 0) product.id: product.prepMinutes!,
+          };
+        } catch (_) {
+          // Sin tiempos de carta: la tarjeta de estado sigue sin el estimado.
+        }
       }
 
       if (!mounted) return;
@@ -190,6 +225,7 @@ class _OrderStatusViewState extends State<OrderStatusView> {
       setState(() {
         _attention = fetchedAttention;
         _products = fetchedProducts;
+        _estimatedReadyAt = detail?.estimatedReadyAt;
         _hasConnectionError = false;
       });
 
@@ -203,34 +239,35 @@ class _OrderStatusViewState extends State<OrderStatusView> {
     }
   }
 
-  Future<void> _askForAccount() async {
-    final attention = _attention;
-    if (attention == null) return;
-
-    final accepted = await confirmAction(
-      context,
-      title: '¿Pedir la cuenta?',
-      message: 'Avisaremos al personal para que venga a cobrarte. Si luego quieres algo más, todavía podrás pedirlo.',
-      confirmLabel: 'Sí, pedir la cuenta',
-    );
-
-    if (!accepted || !mounted) return;
-
-    setState(() {
-      _isRequestingAccount = true;
-      _actionError = null;
-    });
-
-    try {
-      final updated = await requestAccount(attention);
-      if (!mounted) return;
-      setState(() => _attention = updated);
-      context.read<ToastStore>().show('Cuenta solicitada', message: 'El personal ya fue avisado.', tone: 'success');
-    } catch (error) {
-      if (mounted) setState(() => _actionError = errorMessage(error, 'No se pudo solicitar la cuenta.'));
-    } finally {
-      if (mounted) setState(() => _isRequestingAccount = false);
+  int? get _etaMinutes {
+    final estimated = _estimatedReadyAt;
+    if (estimated != null && estimated.isNotEmpty) {
+      final remaining = parseIso(estimated).difference(DateTime.now()).inMinutes;
+      return remaining > 0 ? remaining : null;
     }
+
+    var maxRemaining = 0;
+    var found = false;
+    for (final product in _products) {
+      if (!isPendingProduct(product.status)) continue;
+      final prep = _prepMinutes[product.productId];
+      if (prep == null) continue;
+      found = true;
+      final remaining = prep - minutesSince(product.requestedAt, _now);
+      if (remaining > maxRemaining) maxRemaining = remaining;
+    }
+    if (!found || maxRemaining <= 0) return null;
+    return maxRemaining;
+  }
+
+  int get _progressStep {
+    final active = _products.where((product) => isBillableProduct(product.status)).toList();
+    if (active.isEmpty) return 0;
+    if (active.every((product) => product.status == 'delivered')) return 2;
+    if (active.any((product) => product.status == 'preparing' || product.status == 'ready' || product.status == 'delivered')) {
+      return 1;
+    }
+    return 0;
   }
 
   void _finishVisit() {
@@ -271,15 +308,10 @@ class _OrderStatusViewState extends State<OrderStatusView> {
       );
     }
 
-    final rounds = groupByRound(_products);
     final summary = _summary;
     final isMyTable = _isMyTable(diner);
-    // "En preparación" va como bloque azul petróleo, con el punto en el acento verde.
-    final (Color summaryBg, Color summaryFg, Color summaryDot) = switch (summary.tone) {
-      'success' => (c.successContainer, c.onSuccessContainer, c.onSuccessContainer),
-      'progress' => (c.deep, c.onDeep, c.deepAccent),
-      _ => (c.surfaceContainer, c.onSurface, c.onSurface),
-    };
+    final eta = _etaMinutes;
+    final orderLabel = attention.attentionNumber;
 
     return RefreshIndicator(
       onRefresh: _loadAttention,
@@ -288,58 +320,26 @@ class _OrderStatusViewState extends State<OrderStatusView> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Mesa ${attention.tableNumber}',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.onSurfaceVariant),
-                    ),
-                    const HeadingText('Tu ', accent: 'pedido', fontSize: 36, height: 1.05),
-                  ],
+              Expanded(child: Text('Mi pedido', style: AppFonts.title(fontSize: 32, height: 1.05, color: c.heading))),
+              if (orderLabel != null && orderLabel.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: c.surfaceContainer, borderRadius: BorderRadius.circular(999)),
+                  child: Text('Orden $orderLabel', style: AppFonts.label(fontSize: 12, color: c.onSurfaceVariant)),
                 ),
-              ),
-              StatusBadge(
-                size: 'md',
-                tone: attentionStatusTone[attention.status] ?? 'neutral',
-                label: attentionStatusLabel[attention.status] ?? attention.status,
-              ),
             ],
           ),
           const SizedBox(height: 20),
           if (_isActive && _products.isNotEmpty) ...[
-            Semantics(
-              liveRegion: true,
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: summaryBg,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: summary.tone == 'progress'
-                      ? const [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6))]
-                      : null,
-                ),
-                child: Row(
-                  children: [
-                    _PulseDot(color: summaryDot, animate: summary.tone != 'waiting'),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(summary.title, style: AppFonts.headline(fontSize: 20, color: summaryFg)),
-                          Text(summary.text, style: TextStyle(fontSize: 14, color: summaryFg.withValues(alpha: 0.9))),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            _StatusCard(
+              eyebrow: summary.text,
+              title: summary.title,
+              etaMinutes: eta,
+              step: _progressStep,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
           ],
           if (attention.status == 'account-requested') ...[
             Container(
@@ -403,95 +403,163 @@ class _OrderStatusViewState extends State<OrderStatusView> {
             ),
             const SizedBox(height: 20),
           ],
-          for (var index = 0; index < rounds.length; index++) ...[
-            _RoundCard(index: index, round: rounds[index], currency: _currency, now: _now),
-            const SizedBox(height: 20),
+          if (_products.isNotEmpty) ...[
+            Text('Detalle de tu orden', style: AppFonts.title(fontSize: 18, color: c.heading)),
+            const SizedBox(height: 10),
+            _OrderDetailCard(products: _products),
+            const SizedBox(height: 16),
           ],
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            decoration: BoxDecoration(color: c.surfaceContainerLow, borderRadius: BorderRadius.circular(16)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text('Total (sin productos rechazados)', style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
-                ),
-                Text(formatMoney(_total, _currency), style: AppFonts.headline(fontSize: 24, color: c.onSurface)),
-              ],
-            ),
-          ),
           if (_actionError != null) ...[
-            const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(12)),
               child: Text(_actionError!, style: TextStyle(fontSize: 14, color: c.onErrorContainer)),
             ),
+            const SizedBox(height: 16),
           ],
-          if (_isActive) ...[
-            const SizedBox(height: 20),
-            if (isMyTable) ...[
-              BaseButton(label: 'Pedir algo más', size: 'lg', block: true, onPressed: () => context.go(diner.menuRoute)),
-              const SizedBox(height: 8),
-            ],
-            if (attention.status == 'open')
-              BaseButton(
-                label: 'Solicitar la cuenta',
-                variant: 'primary',
-                size: 'lg',
-                block: true,
-                loading: _isRequestingAccount,
-                onPressed: _askForAccount,
-              )
-            else
-              BaseButton(
-                label: 'Ver la cuenta',
-                variant: 'primary',
-                size: 'lg',
-                block: true,
-                onPressed: () => context.go(Routes.orderAccount(attention.id)),
+          if (_isActive && isMyTable)
+            Material(
+              color: c.primaryFixed,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => context.go(diner.menuRoute),
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add_circle_outline_rounded, size: 20, color: c.heading),
+                      const SizedBox(width: 8),
+                      Text('Pedir algo más', style: AppFonts.label(fontSize: 15, color: c.heading)),
+                    ],
+                  ),
+                ),
               ),
-          ],
+            ),
         ],
       ),
     );
   }
 }
 
-class _RoundCard extends StatelessWidget {
-  const _RoundCard({required this.index, required this.round, required this.currency, required this.now});
+const _dinerItemLabel = {
+  'sent': 'Recibido',
+  'preparing': 'En cocina',
+  'ready': 'Listo',
+  'delivered': 'Entregado',
+  'rejected': 'Rechazado',
+  'cancelled': 'Cancelado',
+};
 
-  final int index;
-  final OrderRound round;
-  final String currency;
-  final int now;
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.eyebrow, required this.title, required this.etaMinutes, required this.step});
+
+  final String eyebrow;
+  final String title;
+  final int? etaMinutes;
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    const labels = ['Recibida', 'Preparando', 'En tu mesa'];
+
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+        decoration: BoxDecoration(color: c.deep, borderRadius: BorderRadius.circular(24)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(eyebrow, style: AppFonts.label(fontSize: 13, color: c.deepAccent)),
+                      const SizedBox(height: 4),
+                      Text(title, style: AppFonts.title(fontSize: 22, height: 1.15, color: c.onDeep)),
+                    ],
+                  ),
+                ),
+                if (etaMinutes != null) ...[
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: c.onDeep.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        Text('Llega en', style: TextStyle(fontSize: 11, color: c.onDeep.withValues(alpha: 0.8))),
+                        Text('$etaMinutes min', style: AppFonts.title(fontSize: 16, color: c.onDeep)),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                for (var i = 0; i < labels.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: i <= step ? c.deepAccent : c.onDeep.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          labels[i],
+                          style: AppFonts.label(
+                            fontSize: 12,
+                            color: i <= step ? c.deepAccent : c.onDeep.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrderDetailCard extends StatelessWidget {
+  const _OrderDetailCard({required this.products});
+
+  final List<OrderedProduct> products;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
 
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: c.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: c.outlineVariant.withValues(alpha: 0.3)),
-        boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.outlineVariant.withValues(alpha: 0.35)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Ronda ${index + 1}', style: AppFonts.headline(fontSize: 18, color: c.onSurface)),
-              ),
-              Text(formatElapsed(round.requestedAt, now), style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < round.products.length; i++) ...[
-            if (i > 0) Divider(height: 24, color: c.outlineVariant.withValues(alpha: 0.4)),
-            _ProductProgress(product: round.products[i], currency: currency),
+          for (var i = 0; i < products.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: c.outlineVariant.withValues(alpha: 0.35)),
+            _OrderDetailRow(product: products[i]),
           ],
         ],
       ),
@@ -499,172 +567,50 @@ class _RoundCard extends StatelessWidget {
   }
 }
 
-class _ProductProgress extends StatelessWidget {
-  const _ProductProgress({required this.product, required this.currency});
+class _OrderDetailRow extends StatelessWidget {
+  const _OrderDetailRow({required this.product});
 
   final OrderedProduct product;
-  final String currency;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final step = orderedProductStatusSteps.indexOf(product.status);
+    final delivered = product.status == 'delivered';
+    final kitchen = product.status == 'preparing' || product.status == 'ready';
     final billable = isBillableProduct(product.status);
-    final done = product.status == 'ready' || product.status == 'delivered';
-    final hint = product.status == 'rejected'
-        ? (product.rejectionReason ?? orderedProductStatusHint['rejected'] ?? '')
-        : (orderedProductStatusHint[product.status] ?? '');
+    final (Color bg, Color fg) = delivered
+        ? (c.successContainer, c.onSuccessContainer)
+        : kitchen
+            ? (c.primaryFixed, c.onPrimaryFixed)
+            : (c.surfaceContainer, c.onSurfaceVariant);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: billable ? c.onSurface : c.onSurfaceVariant,
-                    decoration: billable ? null : TextDecoration.lineThrough,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: '${product.quantity}×',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    TextSpan(text: ' ${product.name}'),
-                  ],
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${product.quantity}×  ${product.name}',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: billable ? c.heading : c.onSurfaceVariant,
+                decoration: billable ? null : TextDecoration.lineThrough,
               ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              formatMoney(product.subtotal, currency),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.onSurface),
-            ),
-          ],
-        ),
-        if (step >= 0) ...[
-          const SizedBox(height: 8),
-          Semantics(
-            label: 'Progreso de ${product.name}',
-            value: '${step + 1} de ${orderedProductStatusSteps.length}',
-            child: Row(
-              children: [
-                for (var position = 0; position < orderedProductStatusSteps.length; position++) ...[
-                  if (position > 0) const SizedBox(width: 4),
-                  Expanded(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: position <= step ? (done ? c.success : c.primary) : c.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
             ),
           ),
-        ],
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            StatusBadge(
-              tone: orderedProductStatusTone[product.status] ?? 'neutral',
-              label: orderedProductStatusLabel[product.status] ?? product.status,
-            ),
-            if (step >= 0)
-              Text(
-                'Paso ${step + 1} de ${orderedProductStatusSteps.length}',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.onSurfaceVariant),
-              ),
-            Text(hint, style: TextStyle(fontSize: 14, color: product.status == 'rejected' ? c.error : c.onSurfaceVariant)),
-          ],
-        ),
-        if (product.notes.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text('Observación: ${product.notes}', style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
-        ],
-      ],
-    );
-  }
-}
-
-/// Punto de estado; con [animate], late suavemente (equivale a `animate-ping`).
-class _PulseDot extends StatefulWidget {
-  const _PulseDot({required this.color, required this.animate});
-
-  final Color color;
-  final bool animate;
-
-  @override
-  State<_PulseDot> createState() => _PulseDotState();
-}
-
-class _PulseDotState extends State<_PulseDot> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animate) _controller.repeat();
-  }
-
-  @override
-  void didUpdateWidget(covariant _PulseDot oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.animate && !_controller.isAnimating) {
-      _controller.repeat();
-    } else if (!widget.animate && _controller.isAnimating) {
-      _controller.stop();
-      _controller.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 12,
-      height: 12,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          if (widget.animate)
-            AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) => Transform.scale(
-                scale: 1 + _controller.value * 1.2,
-                child: Opacity(
-                  opacity: 0.4 * (1 - _controller.value),
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
-                  ),
-                ),
-              ),
-            ),
+          const SizedBox(width: 8),
           Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+            child: Text(
+              _dinerItemLabel[product.status] ?? product.status,
+              style: AppFonts.label(fontSize: 12, color: fg),
+            ),
           ),
         ],
       ),
     );
   }
 }
+

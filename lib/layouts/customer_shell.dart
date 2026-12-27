@@ -28,7 +28,10 @@ class CustomerShell extends StatelessWidget {
     final isHome = path == Routes.home;
     // El acceso rápido al carrito solo tiene sentido mientras se mira la carta de una sede.
     final isMenu = RegExp(r'^/[^/]+/menu$').hasMatch(path);
-    final title = isHome || isMenu ? 'RentaSol' : (diner.restaurantName ?? 'RentaSol');
+    final isCart = path == Routes.cart;
+    final isOrderStatus = path == Routes.myOrder || RegExp(r'^/orders/[^/]+$').hasMatch(path);
+    final brandedHeader = isHome || isMenu || isCart || isOrderStatus;
+    final title = brandedHeader ? 'RentaSol' : (diner.restaurantName ?? 'RentaSol');
     final items = _navItems(diner, cart);
     final selected = items.indexWhere((item) => item.matches(path));
 
@@ -48,7 +51,7 @@ class CustomerShell extends StatelessWidget {
                     Text(title, overflow: TextOverflow.ellipsis, style: AppFonts.title(fontSize: 16, color: c.heading)),
                     if (isHome || diner.restaurantId == null)
                       Text('Pide desde tu mesa', style: TextStyle(fontSize: 12, color: c.onSurfaceVariant))
-                    else if (isMenu && diner.restaurantName != null)
+                    else if ((isMenu || isCart || isOrderStatus) && diner.restaurantName != null)
                       Text(diner.restaurantName!, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
                   ],
                 ),
@@ -115,14 +118,15 @@ class CustomerShell extends StatelessWidget {
         badge: cart.itemCount,
         matches: (path) => path == Routes.cart,
       ),
-      if (diner.attentionId != null) ...[
-        _NavItem(
-          label: 'Mi pedido',
-          to: Routes.orderStatus(diner.attentionId!),
-          icon: Icons.schedule_outlined,
-          selectedIcon: Icons.schedule_rounded,
-          matches: (path) => RegExp(r'^/orders/[^/]+$').hasMatch(path),
-        ),
+      // Siempre visible; sin pedido enviado, la pantalla muestra su estado vacío.
+      _NavItem(
+        label: 'Mi pedido',
+        to: diner.attentionId != null ? Routes.orderStatus(diner.attentionId!) : Routes.myOrder,
+        icon: Icons.room_service_outlined,
+        selectedIcon: Icons.room_service_rounded,
+        matches: (path) => path == Routes.myOrder || RegExp(r'^/orders/[^/]+$').hasMatch(path),
+      ),
+      if (diner.attentionId != null)
         _NavItem(
           label: 'Cuenta',
           to: Routes.orderAccount(diner.attentionId!),
@@ -130,7 +134,6 @@ class CustomerShell extends StatelessWidget {
           selectedIcon: Icons.receipt_long_rounded,
           matches: (path) => RegExp(r'^/orders/[^/]+/cuenta$').hasMatch(path),
         ),
-      ],
       _NavItem(
         label: diner.customer != null ? 'Perfil' : 'Ingresar',
         to: diner.customer != null ? Routes.dinerProfile : Routes.access,

@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 
 import 'app.dart';
 import 'core/storage/local_storage.dart';
+import 'modules/restaurants/api.dart';
 import 'stores/cart_store.dart';
 import 'stores/checkout_store.dart';
 import 'stores/diner_store.dart';
@@ -42,7 +43,11 @@ class _BootstrapState extends State<_Bootstrap> {
   @override
   void initState() {
     super.initState();
-    _initServices().then((_) {
+    _initServices().then((_) async {
+      // El inicio reutiliza esta carga: la pantalla de arranque cubre solo los datos iniciales.
+      try {
+        await fetchPublicRestaurants();
+      } catch (_) {}
       if (mounted) setState(() => _app = _buildApp());
     });
   }

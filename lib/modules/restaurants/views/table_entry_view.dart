@@ -127,6 +127,7 @@ class _TableEntryViewState extends State<TableEntryView> {
         tableNumber: table,
         entry: 'qr',
       );
+      diner.setQrToken(token);
 
       final open = await fetchOpenAttentionForTable(site.id, table);
       if (!mounted || seq != _seq) return;

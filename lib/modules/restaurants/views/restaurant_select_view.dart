@@ -101,9 +101,9 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
   final TextEditingController _search = TextEditingController();
   final Map<String, GlobalKey> _itemKeys = {};
 
-  List<RestaurantSite> _restaurants = [];
+  List<RestaurantSite> _restaurants = cachedPublicRestaurants ?? [];
   bool _hasLoadError = false;
-  bool _isLoading = true;
+  bool _isLoading = cachedPublicRestaurants == null;
   String? _category;
   String? _selectedId;
   String _view = 'nearby';
@@ -115,7 +115,7 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
   void initState() {
     super.initState();
     _search.addListener(() => setState(() {}));
-    _loadRestaurants();
+    _loadRestaurants(silent: cachedPublicRestaurants != null);
     _locateIfGranted();
   }
 
@@ -159,17 +159,24 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
       });
   }
 
-  Future<void> _loadRestaurants() async {
-    setState(() {
-      _isLoading = true;
-      _hasLoadError = false;
-    });
+  Future<void> _loadRestaurants({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _hasLoadError = false;
+      });
+    }
 
     try {
-      final list = await fetchPublicRestaurants();
-      if (mounted) setState(() => _restaurants = list);
+      final list = await fetchPublicRestaurants(refresh: !silent);
+      if (mounted) {
+        setState(() {
+          _restaurants = list;
+          _hasLoadError = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _hasLoadError = true);
+      if (mounted && _restaurants.isEmpty) setState(() => _hasLoadError = true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -288,7 +295,7 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
     }
 
     return RefreshIndicator(
-      onRefresh: _loadRestaurants,
+      onRefresh: () => _loadRestaurants(),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -402,7 +409,7 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
           if (_isLoading)
             const SkeletonBlock(rows: 3)
           else if (_hasLoadError)
-            DinerNotice(kind: 'connection', onRetry: _loadRestaurants)
+            DinerNotice(kind: 'connection', onRetry: () => _loadRestaurants())
           else if (_view == 'recents')
             _RecentsSection(
               recents: visibleRecents,

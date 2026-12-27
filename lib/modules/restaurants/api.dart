@@ -72,7 +72,13 @@ RestaurantSite _storefrontSite(JsonMap data) {
   });
 }
 
-Future<List<RestaurantSite>> fetchPublicRestaurants() async {
+List<RestaurantSite>? _publicRestaurants;
+Future<List<RestaurantSite>>? _publicRestaurantsInflight;
+
+/// Sedes públicas ya cargadas en esta sesión. null = todavía no hay datos.
+List<RestaurantSite>? get cachedPublicRestaurants => _publicRestaurants;
+
+Future<List<RestaurantSite>> _loadPublicRestaurants() async {
   final sites = <RestaurantSite>[];
   var page = 1;
   int totalPages;
@@ -82,7 +88,27 @@ Future<List<RestaurantSite>> fetchPublicRestaurants() async {
     totalPages = asInt(asMap(data['meta'])['totalPages']);
     page++;
   } while (page <= totalPages);
+  _publicRestaurants = sites;
   return sites;
+}
+
+/// Carta de sedes del inicio. Reutiliza la carga en curso o el resultado ya obtenido.
+Future<List<RestaurantSite>> fetchPublicRestaurants({bool refresh = false}) {
+  if (!refresh && _publicRestaurants != null) {
+    return Future.value(_publicRestaurants);
+  }
+
+  if (!refresh && _publicRestaurantsInflight != null) {
+    return _publicRestaurantsInflight!;
+  }
+
+  final future = _loadPublicRestaurants();
+  _publicRestaurantsInflight = future;
+  return future.whenComplete(() {
+    if (identical(_publicRestaurantsInflight, future)) {
+      _publicRestaurantsInflight = null;
+    }
+  });
 }
 
 Future<RestaurantSite?> fetchRestaurantBySlug(String slug) =>

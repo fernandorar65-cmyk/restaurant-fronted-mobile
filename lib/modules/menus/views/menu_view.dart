@@ -180,7 +180,12 @@ class _MenuViewState extends State<MenuView> {
   void _increase(MenuProduct product) {
     final diner = context.read<DinerStore>();
     if (_canOrder(diner) && product.isAvailable) {
-      context.read<CartStore>().addItem(productId: product.id, name: product.name, price: product.price);
+      context.read<CartStore>().addItem(
+            productId: product.id,
+            name: product.name,
+            price: product.price,
+            imageUrl: product.imageUrl,
+          );
     }
   }
 

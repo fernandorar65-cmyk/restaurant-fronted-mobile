@@ -5,13 +5,21 @@ import '../core/utils/json.dart';
 import '../core/utils/time.dart';
 
 class CartItem {
-  CartItem({required this.productId, required this.name, required this.price, required this.quantity, this.notes = ''});
+  CartItem({
+    required this.productId,
+    required this.name,
+    required this.price,
+    required this.quantity,
+    this.notes = '',
+    this.imageUrl = '',
+  });
 
   final String productId;
   final String name;
   double price;
   int quantity;
   String notes;
+  String imageUrl;
 
   factory CartItem.fromJson(JsonMap json) => CartItem(
         productId: asId(json['productId']),
@@ -19,9 +27,17 @@ class CartItem {
         price: asDouble(json['price']),
         quantity: asInt(json['quantity'], 1),
         notes: asString(json['notes']),
+        imageUrl: asString(json['imageUrl']),
       );
 
-  JsonMap toJson() => {'productId': productId, 'name': name, 'price': price, 'quantity': quantity, 'notes': notes};
+  JsonMap toJson() => {
+        'productId': productId,
+        'name': name,
+        'price': price,
+        'quantity': quantity,
+        'notes': notes,
+        'imageUrl': imageUrl,
+      };
 }
 
 const String _cartKey = 'restaurant-cmr:cart';
@@ -37,6 +53,7 @@ class CartStore extends ChangeNotifier {
       final json = asMap(stored);
       restaurantId = asStringOrNull(json['restaurantId']);
       items = asMapList(json['items']).map(CartItem.fromJson).toList();
+      orderNotes = asString(json['orderNotes']);
       batchId = asStringOrNull(json['batchId']) ?? _newBatchId();
     } else {
       batchId = _newBatchId();
@@ -45,6 +62,7 @@ class CartStore extends ChangeNotifier {
 
   String? restaurantId;
   List<CartItem> items = [];
+  String orderNotes = '';
 
   /// Clave de idempotencia del próximo envío. Se conserva hasta que el envío se confirma.
   late String batchId;
@@ -66,17 +84,25 @@ class CartStore extends ChangeNotifier {
     if (restaurantId != nextRestaurantId) {
       restaurantId = nextRestaurantId;
       items = [];
+      orderNotes = '';
       _changed();
     }
   }
 
-  void addItem({required String productId, required String name, required double price, int quantity = 1}) {
+  void addItem({
+    required String productId,
+    required String name,
+    required double price,
+    int quantity = 1,
+    String imageUrl = '',
+  }) {
     final existing = _find(productId);
 
     if (existing != null) {
       existing.quantity += quantity;
+      if (imageUrl.isNotEmpty) existing.imageUrl = imageUrl;
     } else {
-      items = [...items, CartItem(productId: productId, name: name, price: price, quantity: quantity)];
+      items = [...items, CartItem(productId: productId, name: name, price: price, quantity: quantity, imageUrl: imageUrl)];
     }
 
     _changed();
@@ -97,6 +123,18 @@ class CartStore extends ChangeNotifier {
     _changed();
   }
 
+  void setOrderNotes(String notes) {
+    orderNotes = notes;
+    _changed();
+  }
+
+  void setImageUrl(String productId, String imageUrl) {
+    final item = _find(productId);
+    if (item == null || imageUrl.isEmpty || item.imageUrl == imageUrl) return;
+    item.imageUrl = imageUrl;
+    _changed();
+  }
+
   void removeItem(String productId) {
     items = items.where((item) => item.productId != productId).toList();
     _changed();
@@ -110,6 +148,7 @@ class CartStore extends ChangeNotifier {
   /// Vacía el carrito tras un envío confirmado y prepara una clave nueva para el próximo.
   void clear() {
     items = [];
+    orderNotes = '';
     batchId = _newBatchId();
     _changed();
   }
@@ -118,6 +157,7 @@ class CartStore extends ChangeNotifier {
     LocalStorage.writeJson(_cartKey, {
       'restaurantId': restaurantId,
       'items': items.map((item) => item.toJson()).toList(),
+      'orderNotes': orderNotes,
       'batchId': batchId,
     });
     notifyListeners();
