@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/storage/local_storage.dart';
 import '../core/utils/json.dart';
-import '../core/utils/time.dart';
+import '../modules/orders/pending_order.dart';
 
 class CartItem {
   CartItem({
@@ -42,8 +42,6 @@ class CartItem {
 
 const String _cartKey = 'restaurant-cmr:cart';
 
-String _newBatchId() => createId('batch');
-
 /// Carrito del comensal. Se guarda para sobrevivir a cerrar la app.
 class CartStore extends ChangeNotifier {
   CartStore() {
@@ -54,9 +52,7 @@ class CartStore extends ChangeNotifier {
       restaurantId = asStringOrNull(json['restaurantId']);
       items = asMapList(json['items']).map(CartItem.fromJson).toList();
       orderNotes = asString(json['orderNotes']);
-      batchId = asStringOrNull(json['batchId']) ?? _newBatchId();
-    } else {
-      batchId = _newBatchId();
+      pendingOrder = PendingOrder.fromJson(json['pendingOrder']);
     }
   }
 
@@ -64,8 +60,8 @@ class CartStore extends ChangeNotifier {
   List<CartItem> items = [];
   String orderNotes = '';
 
-  /// Clave de idempotencia del próximo envío. Se conserva hasta que el envío se confirma.
-  late String batchId;
+  /// Envío sin confirmar. Se guarda para reintentarlo igual aunque se cierre la app.
+  PendingOrder? pendingOrder;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -85,6 +81,7 @@ class CartStore extends ChangeNotifier {
       restaurantId = nextRestaurantId;
       items = [];
       orderNotes = '';
+      pendingOrder = null;
       _changed();
     }
   }
@@ -145,11 +142,35 @@ class CartStore extends ChangeNotifier {
     _changed();
   }
 
-  /// Vacía el carrito tras un envío confirmado y prepara una clave nueva para el próximo.
+  void savePendingOrder(PendingOrder order) {
+    pendingOrder = order;
+    _changed();
+  }
+
+  void discardPendingOrder() {
+    if (pendingOrder == null) return;
+    pendingOrder = null;
+    _changed();
+  }
+
+  /// El envío [requestId] llegó: quita lo enviado y conserva lo que se agregó después.
+  void completePendingOrder(String requestId) {
+    final order = pendingOrder;
+    if (order == null || order.requestId != requestId) return;
+
+    for (final line in order.lines) {
+      _find(line.productId)?.quantity -= line.quantity;
+    }
+    items = items.where((item) => item.quantity > 0).toList();
+    orderNotes = '';
+    pendingOrder = null;
+    _changed();
+  }
+
   void clear() {
     items = [];
     orderNotes = '';
-    batchId = _newBatchId();
+    pendingOrder = null;
     _changed();
   }
 
@@ -158,7 +179,7 @@ class CartStore extends ChangeNotifier {
       'restaurantId': restaurantId,
       'items': items.map((item) => item.toJson()).toList(),
       'orderNotes': orderNotes,
-      'batchId': batchId,
+      'pendingOrder': pendingOrder?.toJson(),
     });
     notifyListeners();
   }

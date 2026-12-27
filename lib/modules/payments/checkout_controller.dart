@@ -60,19 +60,7 @@ class CheckoutController extends ChangeNotifier {
   bool _disposed = false;
 
   /// Modalidades que ofrece la sede.
-  List<FulfillmentMode> get availableModes {
-    final options = site?.fulfillment;
-
-    if (options == null) {
-      return [];
-    }
-
-    return [
-      if (options.dineIn) 'dine-in',
-      if (options.pickup) 'pickup',
-      if (options.delivery) 'delivery',
-    ];
-  }
+  List<FulfillmentMode> get availableModes => availableFulfillmentModes(site?.fulfillment);
 
   double get subtotal => cart.subtotal;
 

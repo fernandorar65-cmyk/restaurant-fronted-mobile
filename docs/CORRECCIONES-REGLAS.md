@@ -93,7 +93,7 @@ abstract final class AppRadius {
 
 ## Fase 2. Carrito
 
-Archivo: [cart_view.dart](../lib/modules/orders/views/cart_view.dart) (850 líneas).
+Archivo: [cart_view.dart](../lib/modules/orders/views/cart_view.dart) (antes 850 líneas, ahora 249).
 
 **Problema:** la vista carga la carta, valida productos, envía el pedido y dibuja. Además repite las modalidades de entrega que ya calcula `CheckoutController`.
 **Corrección:**
@@ -102,18 +102,21 @@ Archivo: [cart_view.dart](../lib/modules/orders/views/cart_view.dart) (850 líne
 | --- | --- |
 | `orders/cart_controller.dart` | Carga, validación, envío y estados |
 | `orders/views/cart_view.dart` | Composición de la pantalla |
+| `orders/pending_order.dart` | Copia del envío sin confirmar |
 | `orders/widgets/cart_item_card.dart` | Producto del carrito |
 | `orders/widgets/cart_issues_box.dart` | Productos agotados o con otro precio |
 | `orders/widgets/fulfillment_mode_selector.dart` | En mesa, recojo o delivery |
 | `orders/widgets/cart_sent_view.dart` | Confirmación del envío |
+| `orders/widgets/cart_total_bar.dart` | Total, error y acción principal |
+| `orders/widgets/cart_unconfirmed_notice.dart` | Aviso de envío sin confirmar |
 
-- [ ] Crear `CartController` siguiendo [checkout_controller.dart](../lib/modules/payments/checkout_controller.dart)
-- [ ] Dejar una sola función para las modalidades disponibles, usada por ambos controllers
-- [ ] Extraer los cuatro componentes
-- [ ] Resolver aquí los pedidos duplicados (sección 1 de `PENDIENTES.md`)
-- [ ] Test: producto agotado o con otro precio impide el envío
-- [ ] Test: un reintento conserva el id de envío
-- [ ] Test: un envío correcto vacía el carrito y guarda la atención
+- [x] Crear `CartController` siguiendo [checkout_controller.dart](../lib/modules/payments/checkout_controller.dart)
+- [x] Dejar una sola función para las modalidades disponibles, usada por ambos controllers
+- [x] Extraer los componentes
+- [x] Resolver aquí los pedidos duplicados (sección 1 de `PENDIENTES.md`)
+- [x] Test: producto agotado o con otro precio impide el envío
+- [x] Test: un reintento conserva el id de envío
+- [x] Test: un envío correcto vacía el carrito y guarda la atención
 
 ---
 
@@ -229,7 +232,7 @@ enum AttentionStatus {
 ## Avance
 
 - [x] Fase 1. Base compartida
-- [ ] Fase 2. Carrito
+- [x] Fase 2. Carrito
 - [ ] Fase 3. Cuenta de mesa
 - [ ] Fase 4. Mesas y finanzas
 - [ ] Fase 5. Resto de pantallas

@@ -4,6 +4,7 @@ import '../../core/utils/json.dart';
 import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
 import '../menus/api.dart';
+import '../menus/types.dart';
 import '../payments/account.dart';
 import '../payments/api.dart';
 import '../restaurants/api.dart';
@@ -379,16 +380,12 @@ class OrderItemCheck {
   final double unitPrice;
 }
 
-/// Revisa el carrito contra la carta vigente antes de enviarlo: productos que ya
-/// no existen, se desactivaron, se agotaron o cambiaron de precio.
-Future<List<CartIssue>> validateOrderItems(
-  String restaurantId,
-  List<OrderItemCheck> items, {
-  bool publicMenu = false,
-}) async {
-  final products = publicMenu
-      ? (await fetchPublicMenu(restaurantId)).products
-      : await fetchMenuProducts(restaurantId);
+/// Revisa los productos contra la carta vigente de la sede antes de enviarlos.
+Future<List<CartIssue>> validateOrderItems(String restaurantId, List<OrderItemCheck> items) async =>
+    findCartIssues(await fetchMenuProducts(restaurantId), items);
+
+/// Productos que ya no existen, se desactivaron, se agotaron o cambiaron de precio.
+List<CartIssue> findCartIssues(List<MenuProduct> products, List<OrderItemCheck> items) {
   final issues = <CartIssue>[];
 
   for (final item in items) {

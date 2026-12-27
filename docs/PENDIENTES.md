@@ -16,15 +16,15 @@ Documentos relacionados:
   - Listo cuando: `flutter run` sin parámetros conecta con la API desplegada, como dice el README.
 - [ ] **Migrar la validación del QR a NestJS.** Usa rutas del mock: `/restaurants/:id`, `/siteOperations` y `/attentions`.
   - Archivo: [table_entry_view.dart](../lib/modules/restaurants/views/table_entry_view.dart).
-  - Necesita: contrato del endpoint que valida la mesa y su token.
+  - Endpoint: `GET /api/v1/tables/qr/{token}` (sede, mesa y atención activa).
   - Listo cuando: escanear un QR válido permite confirmar la mesa y enviar un pedido.
 - [ ] **Migrar "Cuenta" del comensal a NestJS.** Lee atención, productos y pagos del mock, pero la atención se crea en NestJS. Incluye la acción "Pedir la cuenta".
+  - Endpoints: `GET /api/v1/attentions/:id/bill` y `POST /api/v1/attentions/:id/request-bill`.
   - Archivo: [customer_account_view.dart](../lib/modules/payments/views/customer_account_view.dart).
   - Listo cuando: la cuenta muestra el pedido recién enviado y el personal recibe la solicitud.
-- [ ] **Evitar pedidos duplicados o incompletos.** El id de envío (`_submitRequestId`) solo vive en la pantalla: se pierde al salir y se reutiliza aunque cambie el carrito.
-  - Archivos: [cart_view.dart](../lib/modules/orders/views/cart_view.dart), [cart_store.dart](../lib/stores/cart_store.dart).
-  - Hacer: guardar el id con el carrito. Definir con backend qué pasa si se edita el carrito después de un envío sin respuesta, porque el primer pedido pudo haber llegado.
-  - Listo cuando: reintentar tras un corte, incluso reabriendo la app, no duplica el pedido.
+- [x] **Evitar pedidos duplicados o incompletos.** El carrito guarda una copia exacta del envío con su `requestId` y el reintento la repite, aunque se cierre la app. Mientras no se confirme, el carrito no se puede editar.
+  - Archivos: [cart_controller.dart](../lib/modules/orders/cart_controller.dart), [pending_order.dart](../lib/modules/orders/pending_order.dart).
+- [ ] **Backend: revisar el `requestId` antes de validar la carta en `POST /api/v1/attentions`.** Hoy valida primero: si el primer envío llegó sin que la app recibiera respuesta y un plato se agotó antes del reintento, responde error aunque el pedido exista. `POST /attentions/:id/orders` ya lo hace en el orden correcto.
 
 ## 2. Crítico: recojo, delivery y pagos
 
@@ -38,8 +38,7 @@ Documentos relacionados:
 
 - [ ] **Texto del pedido listo:** aparece "Tu pedido está listo" junto a "En preparación".
   - Archivo: [order_status_view.dart](../lib/modules/orders/views/order_status_view.dart), `_summary`.
-- [ ] **`guestToken`:** no se borra al cambiar o salir de la mesa. Confirmar con backend si debe conservarse.
-  - Archivo: [diner_store.dart](../lib/stores/diner_store.dart).
+- [x] **`guestToken`:** no es un error. El backend reutiliza el token del invitado en sus siguientes atenciones, así que debe conservarse al cambiar de mesa.
 - [ ] **Arranque lento con mala red:** el splash espera la lista de sedes, 20 s o más. Limitar la espera o cargarla después de abrir.
   - Archivo: [main.dart](../lib/main.dart).
 - [ ] **Commit de los cambios actuales:** agregar `lib/modules/orders/customer_api.dart`, que está sin seguimiento, y revisar los archivos con cambios dentro y fuera del staging.
@@ -84,9 +83,11 @@ Hoy hay 5, solo de utilidades.
 - [ ] Actualizar [COBERTURA-ENDPOINTS.md](COBERTURA-ENDPOINTS.md) con las últimas llamadas migradas.
 - [ ] Revisar [CHECKLIST-CORRECCIONES.md](CHECKLIST-CORRECCIONES.md): el punto de autenticación describe el login anterior.
 
-## Por definir con backend
+## Respuestas del backend
 
-- [ ] ¿Qué endpoint valida el QR de la mesa y qué devuelve?
-- [ ] ¿Qué responde si llega el mismo `requestId` con productos distintos?
-- [ ] ¿El `guestToken` sirve para varias mesas o solo para una atención?
-- [ ] ¿Cómo consulta y solicita la cuenta un comensal invitado?
+Tomadas del código y la documentación de `resturant-api`, sin probarlas contra el servidor.
+
+- **QR de la mesa:** `GET /api/v1/tables/qr/{token}`. Responde 404 `QR_INVALID` si es desconocido o fue revocado, y 422 si la mesa está inactiva o en mantenimiento.
+- **Mismo `requestId` con productos distintos:** devuelve el pedido original e ignora los cambios, sin avisar.
+- **`guestToken`:** identifica al invitado y sirve para varias atenciones.
+- **Cuenta de un invitado:** `GET /attentions/:id/bill` y `POST /attentions/:id/request-bill`, con `X-Guest-Token`.

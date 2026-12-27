@@ -1,3 +1,4 @@
+import '../restaurants/types.dart';
 import 'types.dart';
 
 /// Cómo recibe el comensal su pedido: 'dine-in' | 'pickup' | 'delivery'
@@ -8,6 +9,13 @@ const Map<FulfillmentMode, String> fulfillmentLabel = {
   'pickup': 'Llego al local',
   'delivery': 'Delivery',
 };
+
+/// Modalidades que ofrece la sede. Vacío si todavía no se conoce.
+List<FulfillmentMode> availableFulfillmentModes(SiteFulfillment? options) => [
+      if (options?.dineIn ?? false) 'dine-in',
+      if (options?.pickup ?? false) 'pickup',
+      if (options?.delivery ?? false) 'delivery',
+    ];
 
 /// Todos los métodos con vista implementada en el checkout del comensal.
 const List<PaymentMethod> checkoutMethods = ['card', 'yape', 'plin', 'transfer', 'cash'];

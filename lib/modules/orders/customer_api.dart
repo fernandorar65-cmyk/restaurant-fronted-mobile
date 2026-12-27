@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import '../../core/errors/app_errors.dart';
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
-import '../../stores/cart_store.dart';
 import '../../stores/diner_store.dart';
 import 'api.dart';
+import 'pending_order.dart';
 import 'types.dart';
 
 final Random _random = Random.secure();
@@ -136,28 +135,10 @@ CustomerAttentionDetail _toDetail(JsonMap json, {required String tableNumber}) {
   );
 }
 
-List<JsonMap> _orderLines(CartStore cart, String Function(CartItem item, {required bool first}) notesOf) => [
-      for (final (index, item) in cart.items.indexed)
-        {
-          'productId': item.productId,
-          'quantity': item.quantity,
-          'customerNote': notesOf(item, first: index == 0),
-        },
-    ];
-
 /// Primera orden: abre o se une a la atención de la mesa. Las siguientes se agregan a la misma atención.
-Future<CustomerAttentionDetail> submitDinerOrder(
-  DinerStore diner,
-  CartStore cart, {
-  required String requestId,
-  required String Function(CartItem item, {required bool first}) notesOf,
-}) async {
-  final qrToken = diner.qrToken;
-  if (qrToken == null || qrToken.isEmpty) {
-    throw BusinessRuleError('Escanea el QR de tu mesa para enviar el pedido.');
-  }
-
-  final items = _orderLines(cart, notesOf);
+/// Repetir el mismo [order] no lo duplica.
+Future<CustomerAttentionDetail> submitDinerOrder(DinerStore diner, PendingOrder order) async {
+  final items = order.lines.map((line) => line.toJson()).toList();
   final attentionId = diner.attentionId;
 
   if (attentionId != null && attentionId.isNotEmpty && (diner.guestToken != null || diner.customer != null)) {
@@ -166,7 +147,7 @@ Future<CustomerAttentionDetail> submitDinerOrder(
         diner,
         '/api/v1/attentions/$attentionId/orders',
         method: 'POST',
-        body: {'requestId': requestId, 'items': items},
+        body: {'requestId': order.requestId, 'items': items},
       );
       final detail = await fetchCustomerAttention(diner, attentionId);
       if (detail == null) {
@@ -184,8 +165,8 @@ Future<CustomerAttentionDetail> submitDinerOrder(
     method: 'POST',
     body: {
       'fulfillmentMode': 'DINE_IN',
-      'qrToken': qrToken,
-      'requestId': requestId,
+      'qrToken': order.qrToken,
+      'requestId': order.requestId,
       'items': items,
     },
   ));
