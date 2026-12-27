@@ -31,14 +31,16 @@ Documentos relacionados:
 - [ ] **Ocultar recojo y delivery mientras el pago sea simulado.** Hoy se muestra un pedido confirmado que el restaurante nunca recibe.
   - Archivos: [cart_view.dart](../lib/modules/orders/views/cart_view.dart), [payment_method_view.dart](../lib/modules/payments/views/payment_method_view.dart).
 - [ ] **Registrar en el backend los pedidos de recojo y delivery.**
+- [ ] **Backend: agregar el radio de entrega de la sede.** Hoy no existe, así que la app no puede comprobar si la dirección está dentro de la zona de reparto.
 - [ ] **Integrar el pago real.** Necesita: elegir la pasarela y definir los métodos disponibles.
 - [ ] **Volver a mostrar recojo y delivery** cuando los dos puntos anteriores estén listos.
 
 ## 3. Correcciones rápidas
 
 - [ ] **Texto del pedido listo:** aparece "Tu pedido está listo" junto a "En preparación".
-  - Archivo: [order_status_view.dart](../lib/modules/orders/views/order_status_view.dart), `_summary`.
+  - Archivo: [order_status_controller.dart](../lib/modules/orders/order_status_controller.dart), `summary`.
 - [x] **`guestToken`:** no es un error. El backend reutiliza el token del invitado en sus siguientes atenciones, así que debe conservarse al cambiar de mesa.
+- [ ] **Quitar la ubicación compartida:** en la entrega, una vez compartida no se puede retirar aunque el comensal escriba otra dirección.
 - [ ] **Arranque lento con mala red:** el splash espera la lista de sedes, 20 s o más. Limitar la espera o cargarla después de abrir.
   - Archivo: [main.dart](../lib/main.dart).
 - [x] **Commit de los cambios actuales:** agregar `lib/modules/orders/customer_api.dart`, que está sin seguimiento, y revisar los archivos con cambios dentro y fuera del staging.
@@ -69,7 +71,7 @@ El login y el perfil ya están migrados. Orden sugerido para el resto:
 
 ## 6. Tests
 
-Hoy hay 87. Cubren carrito, cuenta de mesa, mesas, finanzas, errores y cambio de contraseña.
+Hoy hay 225. Cubren carrito, seguimiento, cuentas, pedidos, entrega, cartas, mesas, finanzas, gastos, insumos y perfiles.
 
 - [x] Carrito: cantidades, cambio de sede y conservación del id de envío
 - [ ] Envío del pedido: primera orden, orden adicional y reintento

@@ -23,16 +23,16 @@ Como guía, no como límite estricto: vistas de menos de 300 líneas y métodos 
 
 ## Situación
 
-Medida al terminar la fase 4.
+Medida al terminar la fase 5.
 
 | Medida | Inicio | Ahora | Objetivo |
 | --- | --- | --- | --- |
-| Archivos de más de 500 líneas | 20 | 15 | Ninguna vista ni diálogo |
-| Métodos de más de 100 líneas | 55 | 48 | 0 en los archivos ya corregidos |
-| Vistas que importan `api.dart` | 32 de 37 | 28 de 37 | 0 |
-| Controllers de pantalla | 1 | 5 | Uno por pantalla con lógica |
+| Archivos de más de 500 líneas | 20 | 3 | Ninguna vista ni diálogo |
+| Métodos de más de 100 líneas | 55 | 32 | 0 en los archivos ya corregidos |
+| Vistas que importan `api.dart` | 32 de 37 | 17 de 37 | 0 |
+| Controllers de pantalla | 1 | 20 | Uno por pantalla con lógica |
 | Colores `Color(0x…)` fuera del tema | 74 | 62 | Solo casos justificados |
-| Tests | 5 | 87 | Carrito, cobros, mesas y finanzas |
+| Tests | 5 | 225 | Carrito, cobros, mesas y finanzas |
 
 | Fase | Hechas | Faltan |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Medida al terminar la fase 4.
 | 2. Carrito | 7 | 0 |
 | 3. Cuenta de mesa | 6 | 0 |
 | 4. Mesas y finanzas | 8 | 0 |
-| 5. Resto de pantallas | 0 | 18 |
+| 5. Resto de pantallas | 17 | 1 |
 | 6. Arquitectura y tipos | 0 | 12 |
 
 ---
@@ -185,31 +185,44 @@ Cambios de comportamiento de esta fase:
 
 ## Fase 5. Resto de pantallas
 
-Aplicar el mismo patrón al trabajar en cada una. Entre paréntesis, las líneas actuales.
+Se aplicó el mismo patrón de las fases anteriores. Entre paréntesis, las líneas antes y después.
 
 **Comensal**
-- [ ] `restaurant_select_view` (1028)
-- [ ] `menu_view` (673)
-- [ ] `order_status_view` (616)
-- [ ] `diner_profile_view` (591)
-- [ ] `fulfillment_view` (587): separar la obtención de la ubicación
-- [ ] `customer_account_view` (388; `build` de 245)
+- [x] `restaurant_select_view` (1028 → 231)
+- [x] `menu_view` (673 → 263)
+- [x] `order_status_view` (616 → 222)
+- [x] `diner_profile_view` (486 → 186)
+- [x] `fulfillment_view` (588 → 126)
+- [x] `customer_account_view` (390 → 202)
 
 **Personal**
-- [ ] `site_supplies_view` (723)
-- [ ] `site_menu_view` (691)
-- [ ] `expenses_panel` (630)
-- [ ] `site_orders_view` (584)
-- [ ] `dashboard_view` (576)
-- [ ] `site_accounts_view` (517)
-- [ ] `staff_profile_view` (515)
-- [ ] Unificar `InlineAlert` (`service_ui.dart`) con `InlineNotice`: hacen lo mismo con distinto radio
-- [ ] `order_ticket_dialog` (446; `build` de 273)
-- [ ] `expense_categories_dialog` (402; `build` de 223)
-- [ ] `restaurant_site_card` (248; `build` de 232)
+- [x] `site_supplies_view` (705 → 196)
+- [x] `site_menu_view` (670 → 223)
+- [x] `expenses_panel` (630 → 205)
+- [x] `site_orders_view` (585 → 300)
+- [x] `dashboard_view` (577 → 197)
+- [x] `site_accounts_view` (518 → 269)
+- [x] `staff_profile_view` (515 → 107)
+- [x] Unificar `InlineAlert` (`service_ui.dart`) con `InlineNotice`: hacían lo mismo con distinto radio
+- [x] `order_ticket_dialog` (446 → 145)
+- [x] `expense_categories_dialog` (402 → 122)
+- [ ] `restaurant_site_card` (249): ninguna pantalla lo usa. Eliminarlo en lugar de dividirlo
 
 **Informativa, menor prioridad**
-- [ ] `restaurant_landing_view` (879): casi no tiene lógica, basta con separar sus secciones
+- [x] `restaurant_landing_view` (879 → 85)
+
+Errores corregidos en esta fase:
+
+- **Respuestas tardías:** en carta, seguimiento, cuentas, pedidos, insumos, gastos y sedes, una respuesta vieja podía reemplazar los datos de la sede, el pedido o el mes visibles.
+- **Entrega:** al entrar se borraba la modalidad que el comensal ya había elegido.
+- **Cuenta del comensal:** al cambiar de pedido podían verse los importes y la moneda del anterior.
+- **Perfil del comensal:** con la sesión vencida decía "Contraseña actualizada" sin cambiarla, y al marcar una alergia se borraban las que no están en la lista de la app.
+- **Perfil del personal:** decía que no se pudo guardar cuando los datos sí se habían guardado.
+- **Comanda:** si fallaba el historial se perdía el aviso de alérgenos. Si falta la carta, ahora se avisa que no se pudieron comprobar.
+- **Avisos de error:** en pedidos, cuentas y gestión de la carta seguían visibles después de recuperarse.
+- **Gastos:** la copia de gastos fijos decía "copiados" aunque faltara alguno, y podía escribir en otra sede si se cambiaba a mitad.
+- **Categorías de gasto:** si no cargaba el conteo, se podía eliminar una categoría y dejar sus gastos sin categoría.
+- **Gestión de la carta:** al cambiar de menú seguía el filtro anterior y la lista salía vacía.
 
 ---
 
@@ -250,7 +263,7 @@ enum AttentionStatus {
 
 ### 6.3 Colores
 
-- [ ] Llevar a `AppColors` los colores de `finance_formats` (16), `restaurant_site_card` (13) y `dashboard_view` (12)
+- [ ] Llevar a `AppColors` los colores de `finance_formats` (16), `restaurant_site_card` (13, si no se elimina) y `directory_site_card` (antes en `dashboard_view`, 12)
 - [ ] Revisar los demás archivos. Pueden quedarse los colores de marcas externas, como Yape o Plin, con nombre propio
 
 ---
@@ -261,5 +274,5 @@ enum AttentionStatus {
 - [x] Fase 2. Carrito
 - [x] Fase 3. Cuenta de mesa
 - [x] Fase 4. Mesas y finanzas
-- [ ] Fase 5. Resto de pantallas
+- [ ] Fase 5. Resto de pantallas: solo falta decidir sobre `restaurant_site_card`
 - [ ] Fase 6. Arquitectura y tipos

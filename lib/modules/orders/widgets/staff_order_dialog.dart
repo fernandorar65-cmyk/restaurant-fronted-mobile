@@ -9,6 +9,7 @@ import '../../../core/utils/time.dart';
 import '../../../stores/session_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../../menus/api.dart';
 import '../../menus/types.dart';
 import '../../menus/widgets/quantity_stepper.dart';
@@ -358,7 +359,7 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
               ),
             ],
           ],
-          if (_formError != null) ...[const SizedBox(height: 12), InlineAlert(_formError!)],
+          if (_formError != null) ...[const SizedBox(height: 12), InlineNotice(message: _formError!)],
         ],
       ),
     );

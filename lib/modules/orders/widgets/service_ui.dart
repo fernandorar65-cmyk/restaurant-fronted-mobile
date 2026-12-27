@@ -23,28 +23,6 @@ Future<T?> showServiceSheet<T>(BuildContext context, {required WidgetBuilder bui
 /// Cifras con ancho fijo (importes, contadores).
 TextStyle tabular(TextStyle style) => style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-/// Aviso de error en línea (equivale a `<p role="alert" class="bg-error-container">`).
-class InlineAlert extends StatelessWidget {
-  const InlineAlert(this.message, {super.key});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(10)),
-        child: Text(message, style: TextStyle(fontSize: 14, color: c.onErrorContainer)),
-      ),
-    );
-  }
-}
-
 /// Recuadro para pedir un motivo (rechazo, cancelación) con "Volver" y la acción destructiva.
 class ReasonBox extends StatelessWidget {
   const ReasonBox({

@@ -17,6 +17,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/empty_state.dart';
 import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../../restaurants/types.dart';
 import '../api.dart';
 import '../rounds.dart';
@@ -196,7 +197,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
             if (_site.isLoading)
               const SkeletonBlock(variant: 'page')
             else if (_site.loadError != null)
-              InlineAlert(_site.loadError!)
+              InlineNotice(message: _site.loadError!)
             else if (restaurant != null) ...[
               SitePageHeader(
                 restaurant: restaurant,
@@ -220,7 +221,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
                 ],
               ),
               const SizedBox(height: 16),
-              if (_actionError != null) ...[InlineAlert(_actionError!), const SizedBox(height: 16)],
+              if (_actionError != null) ...[InlineNotice(message: _actionError!), const SizedBox(height: 16)],
               Row(
                 children: [
                   Text('En preparación', style: AppFonts.title(fontSize: 22, color: c.heading)),

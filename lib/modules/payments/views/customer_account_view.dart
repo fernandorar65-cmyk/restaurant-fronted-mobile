@@ -1,120 +1,69 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/errors/app_errors.dart';
 import '../../../core/polling.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/money.dart';
-import '../../../core/utils/time.dart';
 import '../../../stores/diner_store.dart';
 import '../../../stores/toast_store.dart';
 import '../../../widgets/base/base_button.dart';
+import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/base/status_badge.dart';
 import '../../../widgets/feedback/confirm.dart';
 import '../../../widgets/feedback/diner_notice.dart';
-import '../../orders/api.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../../orders/order_status_labels.dart';
 import '../../orders/types.dart';
-import '../../restaurants/api.dart';
-import '../account.dart';
-import '../api.dart';
-import '../types.dart';
-import '../../../widgets/base/page_header.dart';
+import '../customer_account_controller.dart';
+import '../widgets/customer_account_balance.dart';
+import '../widgets/customer_account_consumption.dart';
+import '../widgets/customer_account_payments.dart';
 
 /// Cuenta del comensal (/orders/:attentionId/cuenta): saldo, consumo y pagos. Se actualiza cada 8 s.
 class CustomerAccountView extends StatefulWidget {
-  const CustomerAccountView({super.key, required this.attentionId});
+  const CustomerAccountView({super.key, required this.attentionId, this.api = const CustomerAccountApi()});
 
   final String attentionId;
+  final CustomerAccountApi api;
 
   @override
   State<CustomerAccountView> createState() => _CustomerAccountViewState();
 }
 
 class _CustomerAccountViewState extends State<CustomerAccountView> {
-  late final Poller _polling = Poller(_loadAccount, const Duration(seconds: 8));
-
-  Attention? _attention;
-  List<OrderedProduct> _products = [];
-  List<Payment> _payments = [];
-  late String _currency = context.read<DinerStore>().currency;
-  String? _timezone;
-  bool _siteLoaded = false;
-  bool _isLoading = true;
-  bool _hasConnectionError = false;
-  bool _isRequesting = false;
-  String? _actionError;
+  late final CustomerAccountController _account = CustomerAccountController(
+    defaultCurrency: context.read<DinerStore>().currency,
+    api: widget.api,
+  );
+  late final Poller _polling = Poller(() async {
+    if (!_account.isFinished) await _account.load();
+  }, const Duration(seconds: 8));
 
   @override
   void initState() {
     super.initState();
-    _start();
+    unawaited(_account.open(widget.attentionId));
+    _polling.start();
   }
 
   @override
   void didUpdateWidget(covariant CustomerAccountView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.attentionId != widget.attentionId) {
-      _start();
-    }
+    if (oldWidget.attentionId != widget.attentionId) unawaited(_account.open(widget.attentionId));
   }
 
   @override
   void dispose() {
     _polling.dispose();
+    _account.dispose();
     super.dispose();
   }
 
-  void _start() {
-    _isLoading = true;
-    _loadAccount();
-    _polling.start();
-  }
-
-  Future<void> _loadAccount() async {
-    final id = widget.attentionId;
-
-    try {
-      final results = await Future.wait([
-        fetchAttentionById(id),
-        fetchOrderedProductsByAttention(id),
-        fetchPaymentsByAttention(id),
-      ]);
-      final fetchedAttention = results[0] as Attention?;
-
-      if (fetchedAttention != null && !_siteLoaded) {
-        final site = await fetchRestaurantById(fetchedAttention.restaurantId);
-        _currency = site?.currency ?? _currency;
-        _timezone = site?.timezone;
-        _siteLoaded = true;
-      }
-
-      if (!mounted || id != widget.attentionId) return;
-
-      setState(() {
-        _attention = fetchedAttention;
-        _products = results[1] as List<OrderedProduct>;
-        _payments = results[2] as List<Payment>;
-        _hasConnectionError = false;
-      });
-
-      if (fetchedAttention != null && !isAttentionActive(fetchedAttention)) {
-        _polling.stop();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _hasConnectionError = _attention == null);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _askForAccount() async {
-    final attention = _attention;
-    if (attention == null) return;
-
+  Future<void> _requestBill() async {
     final accepted = await confirmAction(
       context,
       title: '¿Pedir la cuenta?',
@@ -124,36 +73,28 @@ class _CustomerAccountViewState extends State<CustomerAccountView> {
 
     if (!accepted || !mounted) return;
 
-    setState(() {
-      _isRequesting = true;
-      _actionError = null;
-    });
-
-    try {
-      final updated = await requestAccount(attention);
-      if (!mounted) return;
-      setState(() => _attention = updated);
+    final requested = await _account.requestBill();
+    if (requested && mounted) {
       context.read<ToastStore>().show('Cuenta solicitada', message: 'El personal ya fue avisado.', tone: 'success');
-    } catch (error) {
-      if (mounted) setState(() => _actionError = errorMessage(error, 'No se pudo solicitar la cuenta.'));
-    } finally {
-      if (mounted) setState(() => _isRequesting = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
+  Widget build(BuildContext context) => ListenableBuilder(listenable: _account, builder: (context, _) => _buildBody());
 
-    if (_isLoading) {
-      return const SingleChildScrollView(padding: EdgeInsets.all(16), child: SkeletonBlock(variant: 'list', rows: 3));
+  Widget _buildBody() {
+    if (_account.isLoading) {
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(AppSpacing.lg),
+        child: SkeletonBlock(variant: 'list', rows: 3),
+      );
     }
 
-    if (_hasConnectionError) {
-      return SingleChildScrollView(child: DinerNotice(kind: 'connection', onRetry: _loadAccount));
+    if (_account.hasConnectionError) {
+      return SingleChildScrollView(child: DinerNotice(kind: 'connection', onRetry: _account.load));
     }
 
-    final attention = _attention;
+    final attention = _account.attention;
 
     if (attention == null) {
       return const SingleChildScrollView(
@@ -161,205 +102,29 @@ class _CustomerAccountViewState extends State<CustomerAccountView> {
       );
     }
 
-    final account = computeAccount(_products, _payments);
-    final discarded = _products.where((product) => product.status == 'rejected' || product.status == 'cancelled').toList();
-    final tabular = const [FontFeature.tabularFigures()];
-
-    final cardDecoration = BoxDecoration(
-      color: c.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: c.outlineVariant.withValues(alpha: 0.3)),
-      boxShadow: AppShadows.card,
-    );
-    final divider = Divider(height: 1, color: c.outlineVariant.withValues(alpha: 0.4));
+    final account = _account.account;
+    final currency = _account.currency;
 
     return RefreshIndicator(
-      onRefresh: _loadAccount,
+      onRefresh: _account.load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Mesa ${attention.tableNumber}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.onSurfaceVariant)),
-                    const HeadingText('Tu ', accent: 'cuenta', fontSize: 36, height: 1.05),
-                  ],
-                ),
-              ),
-              StatusBadge(
-                size: 'md',
-                tone: attentionStatusTone[attention.status] ?? 'neutral',
-                label: attentionStatusLabel[attention.status] ?? attention.status,
-              ),
-            ],
+          _AccountHeader(attention),
+          const SizedBox(height: 20),
+          CustomerAccountBalance(account: account, currency: currency),
+          const SizedBox(height: 20),
+          CustomerAccountConsumption(
+            products: account.products,
+            discarded: _account.discardedProducts,
+            currency: currency,
           ),
           const SizedBox(height: 20),
-          Semantics(
-            label: 'Resumen de la cuenta',
-            container: true,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: c.onSurface, borderRadius: BorderRadius.circular(24)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Saldo pendiente', style: TextStyle(fontSize: 14, color: c.surface.withValues(alpha: 0.8))),
-                  const SizedBox(height: 4),
-                  Text(
-                    formatMoney(account.remaining, _currency),
-                    style: AppFonts.headline(fontSize: 36, color: c.surface).copyWith(fontFeatures: tabular),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(height: 1, color: c.surface.withValues(alpha: 0.2)),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      for (final (label, amount) in [('Total', account.total), ('Pagado', account.paid)])
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(label, style: TextStyle(fontSize: 14, color: c.surface.withValues(alpha: 0.8))),
-                              Text(
-                                formatMoney(amount, _currency),
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.surface, fontFeatures: tabular),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: cardDecoration,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Consumo', style: AppFonts.headline(fontSize: 18, color: c.onSurface)),
-                const SizedBox(height: 8),
-                for (final (index, item) in account.products.indexed) ...[
-                  if (index > 0) divider,
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              style: TextStyle(fontSize: 16, color: c.onSurface),
-                              children: [
-                                TextSpan(text: '${item.product.quantity}×', style: const TextStyle(fontWeight: FontWeight.w600)),
-                                TextSpan(text: ' ${item.product.name}'),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          formatMoney(item.product.subtotal, _currency),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.onSurface, fontFeatures: tabular),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                for (final (index, product) in discarded.indexed) ...[
-                  if (index > 0 || account.products.isNotEmpty) divider,
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${product.quantity}× ${product.name}',
-                            style: TextStyle(fontSize: 16, color: c.onSurfaceVariant, decoration: TextDecoration.lineThrough),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          '${orderedProductStatusLabel[product.status] ?? product.status} · no se cobra',
-                          style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (_products.isEmpty)
-                  Text('Todavía no hay consumo en esta mesa.', style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: cardDecoration,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Pagos registrados', style: AppFonts.headline(fontSize: 18, color: c.onSurface)),
-                const SizedBox(height: 8),
-                if (_payments.isEmpty)
-                  Text(
-                    'Todavía no hay pagos. El cobro lo registra el personal del restaurante.',
-                    style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
-                  )
-                else
-                  for (final (index, payment) in _payments.indexed) ...[
-                    if (index > 0) divider,
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          Text(
-                            [
-                              formatTime(payment.createdAt, _timezone),
-                              paymentMethodLabel[payment.method] ?? payment.method,
-                              if (payment.payerName != null) payment.payerName!,
-                            ].join(' · '),
-                            style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              StatusBadge(
-                                tone: paymentStatusTone[payment.status] ?? 'neutral',
-                                label: paymentStatusLabel[payment.status] ?? payment.status,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                formatMoney(payment.amount, _currency),
-                                style: TextStyle(fontWeight: FontWeight.w600, color: c.onSurface, fontFeatures: tabular),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-              ],
-            ),
-          ),
-          if (_actionError != null) ...[
+          CustomerAccountPayments(payments: _account.payments, currency: currency, timezone: _account.timezone),
+          if (_account.requestError case final message?) ...[
             const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(12)),
-              child: Text(_actionError!, style: TextStyle(fontSize: 14, color: c.onErrorContainer)),
-            ),
+            InlineNotice(message: message, radius: AppRadius.md),
           ],
           if (attention.status == 'open') ...[
             const SizedBox(height: 20),
@@ -368,22 +133,69 @@ class _CustomerAccountViewState extends State<CustomerAccountView> {
               variant: 'primary',
               size: 'lg',
               block: true,
-              loading: _isRequesting,
-              onPressed: _askForAccount,
+              loading: _account.isRequesting,
+              onPressed: _requestBill,
             ),
           ] else if (attention.status == 'account-requested') ...[
             const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(color: c.warningContainer, borderRadius: BorderRadius.circular(16)),
-              child: Text(
-                'Cuenta solicitada: el personal vendrá a cobrarte.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: c.onWarningContainer),
-              ),
-            ),
+            const _BillRequestedNotice(),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _AccountHeader extends StatelessWidget {
+  const _AccountHeader(this.attention);
+
+  final Attention attention;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Mesa ${attention.tableNumber}',
+                style: TextStyle(
+                  fontSize: AppFonts.sizeMd,
+                  fontWeight: FontWeight.w500,
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+              const HeadingText('Tu ', accent: 'cuenta', fontSize: 36, height: 1.05),
+            ],
+          ),
+        ),
+        StatusBadge(
+          size: 'md',
+          tone: attentionStatusTone[attention.status] ?? 'neutral',
+          label: attentionStatusLabel[attention.status] ?? attention.status,
+        ),
+      ],
+    );
+  }
+}
+
+class _BillRequestedNotice extends StatelessWidget {
+  const _BillRequestedNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      decoration: BoxDecoration(color: c.warningContainer, borderRadius: BorderRadius.circular(AppRadius.lg)),
+      child: Text(
+        'Cuenta solicitada: el personal vendrá a cobrarte.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: AppFonts.sizeMd, color: c.onWarningContainer),
       ),
     );
   }

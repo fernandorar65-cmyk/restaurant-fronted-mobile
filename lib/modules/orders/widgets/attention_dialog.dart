@@ -12,6 +12,7 @@ import '../../../stores/toast_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../../../widgets/base/status_badge.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../api.dart';
 import '../order_status_labels.dart';
 import '../rounds.dart';
@@ -231,7 +232,7 @@ class _AttentionDialogState extends State<AttentionDialog> {
                 Text('Motivo: ${_attention.cancellationReason}', style: TextStyle(fontSize: 12, color: c.error)),
             ],
           ),
-          if (_actionError != null) ...[const SizedBox(height: 12), InlineAlert(_actionError!)],
+          if (_actionError != null) ...[const SizedBox(height: 12), InlineNotice(message: _actionError!)],
           for (final (index, round) in rounds.indexed) ...[
             const SizedBox(height: 16),
             Wrap(

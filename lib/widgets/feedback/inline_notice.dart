@@ -27,6 +27,7 @@ class InlineNotice extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
         decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(radius)),
         child: Text(message, style: TextStyle(fontSize: AppFonts.sizeMd, color: foreground)),

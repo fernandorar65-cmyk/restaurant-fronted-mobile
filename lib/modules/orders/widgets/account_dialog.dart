@@ -11,6 +11,7 @@ import '../../../stores/toast_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../../../widgets/base/status_badge.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../account_controller.dart';
 import '../order_status_labels.dart';
 import '../types.dart';
@@ -149,7 +150,7 @@ class _AccountDialogState extends State<AccountDialog> {
           const SizedBox(height: 20),
           PaymentForm(controller: _controller, currency: widget.currency),
         ],
-        if (error != null) ...[const SizedBox(height: 16), InlineAlert(error)],
+        if (error != null) ...[const SizedBox(height: 16), InlineNotice(message: error)],
         if (_controller.payments.isNotEmpty) ...[
           const SizedBox(height: 20),
           PaymentHistory(
