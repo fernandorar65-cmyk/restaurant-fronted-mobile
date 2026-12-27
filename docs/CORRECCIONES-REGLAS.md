@@ -1,0 +1,236 @@
+# Correcciones para cumplir las reglas del proyecto
+
+Actualizado: 27 de diciembre de 2026.
+
+Diferencias entre el código y las reglas de [CLAUDE.md](../CLAUDE.md), con la corrección propuesta y un checklist por fases.
+Los errores funcionales, la seguridad y la migración a NestJS están en [PENDIENTES.md](PENDIENTES.md); el rendimiento, en [CHECKLIST-CORRECCIONES.md](CHECKLIST-CORRECCIONES.md).
+
+## Cómo trabajar
+
+- Una tarea por commit o PR. No mezclar refactor con funcionalidades nuevas.
+- En las fases 2 a 4, escribir los tests de la lógica junto con el controller.
+- No cambiar diseño ni comportamiento, salvo que la tarea lo indique.
+- Si una pantalla se va a migrar pronto a NestJS, dividirla en ese momento para no trabajarla dos veces.
+
+**Una tarea está terminada cuando:**
+
+1. `flutter analyze` no da avisos y `flutter test` pasa.
+2. La pantalla se probó a mano en sus estados de carga, vacío, error y con datos.
+3. La vista no llama a `api.dart` ni contiene reglas de negocio.
+4. Se marcó aquí y, si corresponde, en `PENDIENTES.md`.
+
+Como guía, no como límite estricto: vistas de menos de 300 líneas y métodos `build` de menos de 80.
+
+## Situación inicial
+
+| Medida | Hoy | Objetivo |
+| --- | --- | --- |
+| Archivos de más de 500 líneas | 20 | Ninguna vista ni diálogo |
+| Métodos de más de 100 líneas | 55 | 0 en los archivos ya corregidos |
+| Vistas que importan `api.dart` | 32 de 37 | 0 |
+| Controllers de pantalla | 1 | Uno por pantalla con lógica |
+| Colores `Color(0x…)` fuera del tema | 74 | Solo casos justificados |
+| Tests de negocio y de widgets | 0 | Carrito, cobros, mesas y finanzas |
+
+---
+
+## Fase 1. Base compartida
+
+Cambios pequeños que facilitan las demás fases.
+
+### 1.1 Mover los errores a `core/`
+
+**Problema:** 8 archivos importan `orders/api.dart` solo para usar `errorMessage`.
+**Corrección:** mover `errorMessage`, `BusinessRuleError` y `ConflictError` a `lib/core/errors/app_errors.dart`.
+
+- [ ] Crear `core/errors/app_errors.dart` y actualizar `orders/api.dart` y `payments/api.dart`
+- [ ] Cambiar el import en `diner_visits_view`, `diner_auth_view` y `diner_profile_view`
+- [ ] Cambiar el import en `staff_profile_view` y `change_password_form`
+- [ ] Cambiar el import en `expense_categories_dialog`, `expenses_panel` y `site_supplies_view`
+
+### 1.2 Unificar el formateo de números
+
+**Problema:** la misma expresión está repetida en 9 archivos.
+**Corrección:** una sola función en `lib/core/utils/number.dart`.
+
+```dart
+String formatPlainNumber(num value) =>
+    value == value.roundToDouble() ? '${value.round()}' : '$value';
+```
+
+- [ ] Crear la función con su test
+- [ ] Reemplazar en `checkout_controller`, `checkout_ui`, `supply_dialog` y `movement_dialog`
+- [ ] Reemplazar en `inventory/api`, `menu_product_dialog`, `inventory_item_dialog` y `ranked_bars`
+- [ ] Revisar aparte `site_metrics_view`: usa un decimal y coma, así que necesita su propia variante
+
+### 1.3 Centralizar medidas y sombras
+
+**Problema:** hay 298 radios y 697 tamaños de letra escritos a mano. No hay constantes de espaciado, radios ni sombras.
+**Corrección:** crear `lib/core/theme/app_dimens.dart` a partir de los valores más usados.
+
+```dart
+abstract final class AppRadius {
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double pill = 999;
+}
+```
+
+- [ ] Crear `AppRadius`, `AppSpacing` y `AppShadows`
+- [ ] Definir la escala de letra en `AppFonts` (los tamaños más usados son 14, 12, 13, 18 y 16)
+- [ ] Reemplazar la sombra de tarjeta `Color(0x0D000000)`, repetida en 10 archivos
+- [ ] Usar estas constantes en todo código nuevo, y en el existente solo al modificarlo
+
+### 1.4 Unificar componentes duplicados
+
+- [ ] Usar `AuthTextField` en `diner_auth_view` en lugar de su `_AuthTextField`
+- [ ] Usar `ChangePasswordForm` en `diner_profile_view`, recibiendo por parámetro la acción de guardar
+- [ ] Comparar los `_Notice` de `site_menu_view` y `site_supplies_view` y, si equivalen, crear uno en `lib/widgets/feedback/`
+
+---
+
+## Fase 2. Carrito
+
+Archivo: [cart_view.dart](../lib/modules/orders/views/cart_view.dart) (850 líneas).
+
+**Problema:** la vista carga la carta, valida productos, envía el pedido y dibuja. Además repite las modalidades de entrega que ya calcula `CheckoutController`.
+**Corrección:**
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `orders/cart_controller.dart` | Carga, validación, envío y estados |
+| `orders/views/cart_view.dart` | Composición de la pantalla |
+| `orders/widgets/cart_item_card.dart` | Producto del carrito |
+| `orders/widgets/cart_issues_box.dart` | Productos agotados o con otro precio |
+| `orders/widgets/fulfillment_mode_selector.dart` | En mesa, recojo o delivery |
+| `orders/widgets/cart_sent_view.dart` | Confirmación del envío |
+
+- [ ] Crear `CartController` siguiendo [checkout_controller.dart](../lib/modules/payments/checkout_controller.dart)
+- [ ] Dejar una sola función para las modalidades disponibles, usada por ambos controllers
+- [ ] Extraer los cuatro componentes
+- [ ] Resolver aquí los pedidos duplicados (sección 1 de `PENDIENTES.md`)
+- [ ] Test: producto agotado o con otro precio impide el envío
+- [ ] Test: un reintento conserva el id de envío
+- [ ] Test: un envío correcto vacía el carrito y guarda la atención
+
+---
+
+## Fase 3. Cuenta de mesa
+
+Archivo: [account_dialog.dart](../lib/modules/orders/widgets/account_dialog.dart) (842 líneas; `_paymentForm` tiene 255).
+
+**Problema:** el diálogo calcula montos, registra pagos y cierra la atención. Maneja dinero y no tiene tests.
+**Corrección:** pasar cálculos y acciones a `AccountController`, y dividir la interfaz.
+
+- [ ] Crear `AccountController`: pagos, monto a cobrar, división, cierre y cancelación
+- [ ] Extraer detalle de la cuenta, formulario de pago, historial de pagos y cancelación
+- [ ] Test: cobro total, por monto y por productos
+- [ ] Test: división entre personas y redondeo de céntimos
+- [ ] Test: un reintento conserva el `requestId` y no duplica el cobro
+- [ ] Test: la cuenta solo se cierra cuando el saldo llega a cero
+
+---
+
+## Fase 4. Mesas y finanzas
+
+### 4.1 Mesas
+
+Archivo: [site_dashboard_view.dart](../lib/modules/restaurants/views/site_dashboard_view.dart) (926 líneas, 24 `setState`).
+
+- [ ] Crear `SiteTablesController`: carga, mesas, pisos y códigos QR
+- [ ] Extraer selector de pisos, plano de mesas y detalle de la mesa
+- [ ] Test: no se puede renumerar ni eliminar una mesa con atención abierta
+- [ ] Test: una mesa con atención activa figura como ocupada
+
+### 4.2 Finanzas
+
+Archivos: [finance_site_view.dart](../lib/modules/finance/views/finance_site_view.dart) (`build` de 436 líneas) y [finance_view.dart](../lib/modules/finance/views/finance_view.dart) (`build` de 243).
+
+- [ ] Mover los indicadores y variaciones a una clase de resumen, fuera del `build`
+- [ ] Compartir ese cálculo entre ambas vistas
+- [ ] Extraer indicadores, gastos por categoría y cascada de ganancia
+- [ ] Test: totales, variación contra el periodo anterior y periodo sin datos
+
+---
+
+## Fase 5. Resto de pantallas
+
+Aplicar el mismo patrón al trabajar en cada una. Entre paréntesis, las líneas actuales.
+
+**Comensal**
+- [ ] `restaurant_select_view` (1028)
+- [ ] `menu_view` (673)
+- [ ] `order_status_view` (616)
+- [ ] `diner_profile_view` (591)
+- [ ] `fulfillment_view` (587): separar la obtención de la ubicación
+- [ ] `customer_account_view` (388; `build` de 245)
+
+**Personal**
+- [ ] `site_supplies_view` (723)
+- [ ] `site_menu_view` (691)
+- [ ] `expenses_panel` (630)
+- [ ] `site_orders_view` (584)
+- [ ] `dashboard_view` (576)
+- [ ] `site_accounts_view` (517)
+- [ ] `staff_profile_view` (515)
+- [ ] `order_ticket_dialog` (446; `build` de 273)
+- [ ] `expense_categories_dialog` (402; `build` de 223)
+- [ ] `restaurant_site_card` (248; `build` de 232)
+
+**Informativa, menor prioridad**
+- [ ] `restaurant_landing_view` (879): casi no tiene lógica, basta con separar sus secciones
+
+---
+
+## Fase 6. Arquitectura y tipos
+
+### 6.1 Dependencias
+
+**Problema:** `core/` importa `modules/` y `stores/`, y hay módulos que dependen entre sí en ambos sentidos.
+
+- [ ] Quitar de `http_client.dart` el import de `auth/storage.dart`: mover `AuthTokens` a `core/`
+- [ ] Mover `site_context.dart` fuera de `core/`, por ejemplo a `modules/restaurants/`
+- [ ] Quitar de `page_header.dart` el import de `restaurants/types.dart`
+- [ ] Romper el ciclo `orders` ↔ `payments`
+- [ ] Romper el ciclo `orders` ↔ `restaurants`
+- [ ] Romper el ciclo `auth` ↔ `administration`
+
+### 6.2 Tipos
+
+**Problema:** 40 tipos son `typedef X = String`. Un estado mal escrito no lo detecta el compilador.
+**Corrección:** usar `enum` con conversión desde y hacia la API, empezando por los más usados.
+
+```dart
+enum AttentionStatus {
+  open('OPEN'),
+  billRequested('BILL_REQUESTED'),
+  closed('CLOSED'),
+  cancelled('CANCELLED');
+
+  const AttentionStatus(this.apiValue);
+  final String apiValue;
+}
+```
+
+- [ ] `AttentionStatus` y `OrderedProductStatus`
+- [ ] `PaymentMethod`, `PaymentStatus` y `FulfillmentMode`
+- [ ] Estados de mesas y sedes
+- [ ] El resto, al migrar cada módulo a NestJS
+
+### 6.3 Colores
+
+- [ ] Llevar a `AppColors` los colores de `finance_formats` (16), `restaurant_site_card` (13) y `dashboard_view` (12)
+- [ ] Revisar los demás archivos. Pueden quedarse los colores de marcas externas, como Yape o Plin, con nombre propio
+
+---
+
+## Avance
+
+- [ ] Fase 1. Base compartida
+- [ ] Fase 2. Carrito
+- [ ] Fase 3. Cuenta de mesa
+- [ ] Fase 4. Mesas y finanzas
+- [ ] Fase 5. Resto de pantallas
+- [ ] Fase 6. Arquitectura y tipos

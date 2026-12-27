@@ -8,7 +8,7 @@ Esta sección adapta las reglas generales de abajo al código existente. Si hay 
 - **Estilos:** usar `context.colors`, `AppFonts` y los widgets de `lib/widgets/base/` antes de crear otros.
 - **Archivos grandes existentes:** al modificar una vista grande, extraer solo la parte relacionada con la tarea.
 - **Backend:** la app migra de json-server a NestJS. El código nuevo usa `/api/v1/...`, no las rutas del mock ni `whereQuery`.
-- **Convenciones:** ver `docs/ARQUITECTURA.md`. **Tareas:** ver `docs/PENDIENTES.md` y marcar lo que se complete.
+- **Convenciones:** ver `docs/ARQUITECTURA.md`. **Tareas:** ver `docs/PENDIENTES.md` y `docs/CORRECCIONES-REGLAS.md`, y marcar lo que se complete.
 - **Verificación:** ejecutar `flutter analyze` y `flutter test` antes de dar una tarea por terminada.
 
 ---
