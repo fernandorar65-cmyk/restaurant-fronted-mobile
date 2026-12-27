@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:math' show min;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,16 +6,9 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
+import '../qr_token.dart';
 import '../site_labels.dart';
 import '../types.dart';
-
-final Random _random = Random.secure();
-
-/// Token de QR de 16 caracteres hexadecimales (equivale a `crypto.randomUUID()` sin guiones, recortado).
-String createQrToken() {
-  const hex = '0123456789abcdef';
-  return List.generate(16, (_) => hex[_random.nextInt(16)]).join();
-}
 
 /// Alta o edición de una mesa. [onSave] guarda y devuelve un mensaje de error
 /// (la hoja sigue abierta) o null (la hoja se cierra).

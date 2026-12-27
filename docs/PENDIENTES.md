@@ -41,7 +41,7 @@ Documentos relacionados:
 - [x] **`guestToken`:** no es un error. El backend reutiliza el token del invitado en sus siguientes atenciones, así que debe conservarse al cambiar de mesa.
 - [ ] **Arranque lento con mala red:** el splash espera la lista de sedes, 20 s o más. Limitar la espera o cargarla después de abrir.
   - Archivo: [main.dart](../lib/main.dart).
-- [ ] **Commit de los cambios actuales:** agregar `lib/modules/orders/customer_api.dart`, que está sin seguimiento, y revisar los archivos con cambios dentro y fuera del staging.
+- [x] **Commit de los cambios actuales:** agregar `lib/modules/orders/customer_api.dart`, que está sin seguimiento, y revisar los archivos con cambios dentro y fuera del staging.
 
 ## 4. Seguridad: obligatorio antes de publicar
 
@@ -69,12 +69,12 @@ El login y el perfil ya están migrados. Orden sugerido para el resto:
 
 ## 6. Tests
 
-Hoy hay 5, solo de utilidades.
+Hoy hay 87. Cubren carrito, cuenta de mesa, mesas, finanzas, errores y cambio de contraseña.
 
-- [ ] Carrito: cantidades, cambio de sede y conservación del id de envío
+- [x] Carrito: cantidades, cambio de sede y conservación del id de envío
 - [ ] Envío del pedido: primera orden, orden adicional y reintento
 - [ ] Sesión: renovación de tokens y cierre por token vencido
-- [ ] Cálculo de la cuenta y los saldos
+- [x] Cálculo de la cuenta y los saldos
 - [ ] Permisos de las rutas de `/owner`
 
 ## 7. Documentación

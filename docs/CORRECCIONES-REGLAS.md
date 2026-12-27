@@ -21,16 +21,27 @@ Los errores funcionales, la seguridad y la migración a NestJS están en [PENDIE
 
 Como guía, no como límite estricto: vistas de menos de 300 líneas y métodos `build` de menos de 80.
 
-## Situación inicial
+## Situación
 
-| Medida | Hoy | Objetivo |
+Medida al terminar la fase 4.
+
+| Medida | Inicio | Ahora | Objetivo |
+| --- | --- | --- | --- |
+| Archivos de más de 500 líneas | 20 | 15 | Ninguna vista ni diálogo |
+| Métodos de más de 100 líneas | 55 | 48 | 0 en los archivos ya corregidos |
+| Vistas que importan `api.dart` | 32 de 37 | 28 de 37 | 0 |
+| Controllers de pantalla | 1 | 5 | Uno por pantalla con lógica |
+| Colores `Color(0x…)` fuera del tema | 74 | 62 | Solo casos justificados |
+| Tests | 5 | 87 | Carrito, cobros, mesas y finanzas |
+
+| Fase | Hechas | Faltan |
 | --- | --- | --- |
-| Archivos de más de 500 líneas | 20 | Ninguna vista ni diálogo |
-| Métodos de más de 100 líneas | 55 | 0 en los archivos ya corregidos |
-| Vistas que importan `api.dart` | 32 de 37 | 0 |
-| Controllers de pantalla | 1 | Uno por pantalla con lógica |
-| Colores `Color(0x…)` fuera del tema | 74 | Solo casos justificados |
-| Tests de negocio y de widgets | 0 | Carrito, cobros, mesas y finanzas |
+| 1. Base compartida | 14 | 0 (más una regla permanente) |
+| 2. Carrito | 7 | 0 |
+| 3. Cuenta de mesa | 6 | 0 |
+| 4. Mesas y finanzas | 8 | 0 |
+| 5. Resto de pantallas | 0 | 18 |
+| 6. Arquitectura y tipos | 0 | 12 |
 
 ---
 
@@ -146,21 +157,29 @@ Errores corregidos en esta fase:
 
 ### 4.1 Mesas
 
-Archivo: [site_dashboard_view.dart](../lib/modules/restaurants/views/site_dashboard_view.dart) (926 líneas, 24 `setState`).
+Archivo: [site_dashboard_view.dart](../lib/modules/restaurants/views/site_dashboard_view.dart) (antes 926 líneas, ahora 327).
 
-- [ ] Crear `SiteTablesController`: carga, mesas, pisos y códigos QR
-- [ ] Extraer selector de pisos, plano de mesas y detalle de la mesa
-- [ ] Test: no se puede renumerar ni eliminar una mesa con atención abierta
-- [ ] Test: una mesa con atención activa figura como ocupada
+- [x] Crear `SiteTablesController`: carga, mesas, pisos y códigos QR
+- [x] Extraer selector de pisos, plano de mesas y detalle de la mesa
+- [x] Test: no se puede renumerar ni eliminar una mesa con atención abierta
+- [x] Test: una mesa con atención activa figura como ocupada
 
 ### 4.2 Finanzas
 
-Archivos: [finance_site_view.dart](../lib/modules/finance/views/finance_site_view.dart) (`build` de 436 líneas) y [finance_view.dart](../lib/modules/finance/views/finance_view.dart) (`build` de 243).
+Archivos: [finance_site_view.dart](../lib/modules/finance/views/finance_site_view.dart) (antes 622 líneas, ahora 184) y [finance_view.dart](../lib/modules/finance/views/finance_view.dart) (antes 442, ahora 193).
 
-- [ ] Mover los indicadores y variaciones a una clase de resumen, fuera del `build`
-- [ ] Compartir ese cálculo entre ambas vistas
-- [ ] Extraer indicadores, gastos por categoría y cascada de ganancia
-- [ ] Test: totales, variación contra el periodo anterior y periodo sin datos
+- [x] Mover los indicadores y variaciones a una clase de resumen, fuera del `build`
+- [x] Compartir ese cálculo entre ambas vistas
+- [x] Extraer indicadores, gastos por categoría y cascada de ganancia
+- [x] Test: totales, variación contra el periodo anterior y periodo sin datos
+
+Cambios de comportamiento de esta fase:
+
+- Al renumerar una mesa con atención abierta, el formulario queda abierto con el motivo. Antes se cerraba como si hubiera guardado.
+- Antes de eliminar una mesa se comprueba otra vez, tras la confirmación, que no tenga una atención abierta.
+- Si se cambia de sede mientras se guarda, la respuesta ya no reemplaza las mesas de la nueva.
+- Si falla la carga de locales en Finanzas, se muestra el error y al recargar se vuelven a pedir. Antes se veían cifras en cero.
+- Si falla un período que ya no se está viendo, no aparece un error en el actual.
 
 ---
 
@@ -241,6 +260,6 @@ enum AttentionStatus {
 - [x] Fase 1. Base compartida
 - [x] Fase 2. Carrito
 - [x] Fase 3. Cuenta de mesa
-- [ ] Fase 4. Mesas y finanzas
+- [x] Fase 4. Mesas y finanzas
 - [ ] Fase 5. Resto de pantallas
 - [ ] Fase 6. Arquitectura y tipos
