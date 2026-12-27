@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/number.dart';
 import '../../../stores/session_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/empty_state.dart';
@@ -83,7 +84,7 @@ class _InventoryViewState extends State<InventoryView> {
   int get _alertCount => _items.where((item) => item.isActive && item.status != 'ok').length;
 
   TextEditingController _controllerFor(InventoryItem item) {
-    return _stockControllers.putIfAbsent(item.id, () => TextEditingController(text: formatQuantity(item.stock)));
+    return _stockControllers.putIfAbsent(item.id, () => TextEditingController(text: formatPlainNumber(item.stock)));
   }
 
   Future<void> _loadInventory() async {
@@ -99,7 +100,7 @@ class _InventoryViewState extends State<InventoryView> {
       _stockDraft.clear();
 
       for (final item in _items) {
-        _stockControllers[item.id]?.text = formatQuantity(item.stock);
+        _stockControllers[item.id]?.text = formatPlainNumber(item.stock);
       }
     } catch (error) {
       _loadError = errorText(error, 'No se pudo cargar el inventario.');
@@ -121,7 +122,7 @@ class _InventoryViewState extends State<InventoryView> {
       setState(() {
         _replaceItem(updated);
         _stockDraft.remove(item.id);
-        _stockControllers[item.id]?.text = formatQuantity(updated.stock);
+        _stockControllers[item.id]?.text = formatPlainNumber(updated.stock);
       });
     } catch (error) {
       if (mounted) setState(() => _actionError = errorText(error, 'No se pudo actualizar el stock.'));
@@ -162,7 +163,7 @@ class _InventoryViewState extends State<InventoryView> {
           setState(() {
             _replaceItem(updated);
             _stockDraft.remove(updated.id);
-            _stockControllers[updated.id]?.text = formatQuantity(updated.stock);
+            _stockControllers[updated.id]?.text = formatPlainNumber(updated.stock);
           });
         }
       } else {
@@ -380,7 +381,7 @@ class _InventoryCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${item.unit} · mín. ${formatQuantity(item.minStock)}',
+                    '${item.unit} · mín. ${formatPlainNumber(item.minStock)}',
                     style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
                   ),
                 ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
@@ -14,7 +15,6 @@ import '../../../widgets/base/base_pagination.dart';
 import '../../../widgets/base/kpi_tile.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/feedback/confirm.dart';
-import '../../orders/api.dart' show errorMessage;
 import '../../orders/widgets/service_ui.dart';
 import '../api.dart';
 import '../types.dart';

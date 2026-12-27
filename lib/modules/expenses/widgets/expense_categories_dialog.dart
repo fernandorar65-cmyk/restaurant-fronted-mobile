@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/string.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
-import '../../orders/api.dart' show errorMessage;
 import '../../orders/widgets/service_ui.dart';
 import '../api.dart';
 import '../types.dart';

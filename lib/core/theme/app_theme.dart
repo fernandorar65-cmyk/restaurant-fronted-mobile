@@ -11,6 +11,13 @@ class AppFonts {
 
   static const family = 'Poppins';
 
+  static const double sizeXs = 11;
+  static const double sizeSm = 12;
+  static const double sizeMd = 14;
+  static const double sizeLg = 16;
+  static const double sizeXl = 18;
+  static const double sizeXxl = 24;
+
   static TextStyle headline({double? fontSize, FontWeight fontWeight = FontWeight.w700, Color? color, double? height}) =>
       TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: color, height: height, letterSpacing: -0.3);
 

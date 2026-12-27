@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../router/landing.dart';
 import '../../../router/routes.dart';
@@ -320,7 +321,7 @@ class _RestaurantSiteCard extends StatelessWidget {
         color: c.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: c.outlineVariant.withValues(alpha: 0.6)),
-        boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -43,10 +43,10 @@ Cambios pequeños que facilitan las demás fases.
 **Problema:** 8 archivos importan `orders/api.dart` solo para usar `errorMessage`.
 **Corrección:** mover `errorMessage`, `BusinessRuleError` y `ConflictError` a `lib/core/errors/app_errors.dart`.
 
-- [ ] Crear `core/errors/app_errors.dart` y actualizar `orders/api.dart` y `payments/api.dart`
-- [ ] Cambiar el import en `diner_visits_view`, `diner_auth_view` y `diner_profile_view`
-- [ ] Cambiar el import en `staff_profile_view` y `change_password_form`
-- [ ] Cambiar el import en `expense_categories_dialog`, `expenses_panel` y `site_supplies_view`
+- [x] Crear `core/errors/app_errors.dart` y actualizar `orders/api.dart` y `payments/api.dart`
+- [x] Cambiar el import en `diner_visits_view`, `diner_auth_view` y `diner_profile_view`
+- [x] Cambiar el import en `staff_profile_view` y `change_password_form`
+- [x] Cambiar el import en `expense_categories_dialog`, `expenses_panel` y `site_supplies_view`
 
 ### 1.2 Unificar el formateo de números
 
@@ -58,10 +58,10 @@ String formatPlainNumber(num value) =>
     value == value.roundToDouble() ? '${value.round()}' : '$value';
 ```
 
-- [ ] Crear la función con su test
-- [ ] Reemplazar en `checkout_controller`, `checkout_ui`, `supply_dialog` y `movement_dialog`
-- [ ] Reemplazar en `inventory/api`, `menu_product_dialog`, `inventory_item_dialog` y `ranked_bars`
-- [ ] Revisar aparte `site_metrics_view`: usa un decimal y coma, así que necesita su propia variante
+- [x] Crear la función con su test
+- [x] Reemplazar en `checkout_controller`, `checkout_ui`, `supply_dialog` y `movement_dialog`
+- [x] Reemplazar en `inventory/api`, `menu_product_dialog`, `inventory_item_dialog` y `ranked_bars`
+- [x] Revisar aparte `site_metrics_view`: usa un decimal y coma, así que conserva su propia variante, de uso único
 
 ### 1.3 Centralizar medidas y sombras
 
@@ -78,16 +78,16 @@ abstract final class AppRadius {
 }
 ```
 
-- [ ] Crear `AppRadius`, `AppSpacing` y `AppShadows`
-- [ ] Definir la escala de letra en `AppFonts` (los tamaños más usados son 14, 12, 13, 18 y 16)
-- [ ] Reemplazar la sombra de tarjeta `Color(0x0D000000)`, repetida en 10 archivos
-- [ ] Usar estas constantes en todo código nuevo, y en el existente solo al modificarlo
+- [x] Crear `AppRadius`, `AppSpacing` y `AppShadows`
+- [x] Definir la escala de letra en `AppFonts` (los tamaños más usados son 14, 12, 13, 18 y 16)
+- [x] Reemplazar la sombra de tarjeta `Color(0x0D000000)`, repetida en 10 archivos
+- [ ] Permanente: usar estas constantes en todo código nuevo, y en el existente solo al modificarlo
 
 ### 1.4 Unificar componentes duplicados
 
-- [ ] Usar `AuthTextField` en `diner_auth_view` en lugar de su `_AuthTextField`
-- [ ] Usar `ChangePasswordForm` en `diner_profile_view`, recibiendo por parámetro la acción de guardar
-- [ ] Comparar los `_Notice` de `site_menu_view` y `site_supplies_view` y, si equivalen, crear uno en `lib/widgets/feedback/`
+- [x] Usar `AuthTextField` en `diner_auth_view` en lugar de su `_AuthTextField`
+- [x] Usar `ChangePasswordForm` en `diner_profile_view`, recibiendo por parámetro la acción de guardar
+- [x] Comparar los `_Notice` de `site_menu_view` y `site_supplies_view` y, si equivalen, crear uno en `lib/widgets/feedback/`
 
 ---
 
@@ -228,7 +228,7 @@ enum AttentionStatus {
 
 ## Avance
 
-- [ ] Fase 1. Base compartida
+- [x] Fase 1. Base compartida
 - [ ] Fase 2. Carrito
 - [ ] Fase 3. Cuenta de mesa
 - [ ] Fase 4. Mesas y finanzas

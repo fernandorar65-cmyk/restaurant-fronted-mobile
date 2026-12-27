@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/utils/number.dart';
 import '../../stores/cart_store.dart';
 import '../../stores/checkout_store.dart';
 import '../../stores/diner_store.dart';
@@ -33,9 +34,6 @@ double distanceKm(GeoPoint a, GeoPoint b) {
 }
 
 String _toTimeValue(DateTime date) => '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-
-/// 5.0 → "5", 2.5 → "2.5" (como imprime los números la web).
-String _formatNumber(num value) => value == value.roundToDouble() ? value.round().toString() : value.toString();
 
 /// Estado compartido por las pantallas del checkout: sede, totales, hora estimada
 /// y validación de los datos de entrega según la modalidad elegida.
@@ -164,7 +162,7 @@ class CheckoutController extends ChangeNotifier {
     final distance = deliveryDistanceKm;
 
     if (distance != null && options.deliveryRadiusKm > 0 && distance > options.deliveryRadiusKm) {
-      return 'Tu ubicación está fuera del radio de entrega (${_formatNumber(options.deliveryRadiusKm)} km).';
+      return 'Tu ubicación está fuera del radio de entrega (${formatPlainNumber(options.deliveryRadiusKm)} km).';
     }
 
     return null;

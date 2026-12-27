@@ -1,3 +1,4 @@
+import '../../core/errors/app_errors.dart';
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
 import '../../core/utils/money.dart';
@@ -9,26 +10,6 @@ import '../restaurants/api.dart';
 import 'order_status_labels.dart';
 import 'types.dart';
 
-/// Un estado cambió en el servidor desde que se cargó la pantalla (otro empleado se adelantó).
-class ConflictError implements Exception {
-  ConflictError(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// Regla de negocio incumplida (mesa en mantenimiento, atención cerrada, etc.).
-class BusinessRuleError implements Exception {
-  BusinessRuleError(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
 /// Error genérico del API (equivale a `throw new Error(...)` en la web).
 class OrdersApiError implements Exception {
   OrdersApiError(this.message);
@@ -37,18 +18,6 @@ class OrdersApiError implements Exception {
 
   @override
   String toString() => message;
-}
-
-String errorMessage(Object? error, String fallback) {
-  if (error is ConflictError) return error.message;
-  if (error is BusinessRuleError) return error.message;
-
-  if (error is HttpError) {
-    // status 0 = sin conexión (en la web llega como TypeError de fetch).
-    return error.status == 0 ? 'Sin conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.' : error.message;
-  }
-
-  return fallback;
 }
 
 const List<AttentionStatus> _attentionStatuses = ['open', 'account-requested', 'closed', 'cancelled'];

@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../widgets/base/base_button.dart';
-import '../../orders/api.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../validation.dart';
 
 /// Formulario de cambio de contraseña, común al perfil del cliente y al del restaurante.
 class ChangePasswordForm extends StatefulWidget {
-  const ChangePasswordForm({super.key, required this.submit});
+  const ChangePasswordForm({super.key, required this.submit, this.fieldColor});
 
   final Future<void> Function(String currentPassword, String nextPassword) submit;
+
+  /// Fondo de los campos; por defecto, el del tema.
+  final Color? fieldColor;
 
   @override
   State<ChangePasswordForm> createState() => _ChangePasswordFormState();
@@ -52,10 +57,11 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
 
     try {
       await widget.submit(current, next);
+      if (!mounted) return;
       _current.clear();
       _next.clear();
       _confirm.clear();
-      if (mounted) setState(() => _success = true);
+      setState(() => _success = true);
     } catch (caught) {
       if (mounted) setState(() => _error = errorMessage(caught, 'No se pudo cambiar la contraseña.'));
     } finally {
@@ -65,27 +71,29 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-
     return AutofillGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _PasswordField(label: 'Contraseña actual', controller: _current, autofillHints: const [AutofillHints.password]),
+          _PasswordField(label: 'Contraseña actual', controller: _current, fillColor: widget.fieldColor, autofillHints: const [AutofillHints.password]),
           const SizedBox(height: 12),
-          _PasswordField(label: 'Nueva contraseña', controller: _next, autofillHints: const [AutofillHints.newPassword]),
+          _PasswordField(label: 'Nueva contraseña', controller: _next, fillColor: widget.fieldColor, autofillHints: const [AutofillHints.newPassword]),
           const SizedBox(height: 12),
           _PasswordField(
             label: 'Repite la nueva',
             controller: _confirm,
+            fillColor: widget.fieldColor,
             autofillHints: const [AutofillHints.newPassword],
             onSubmitted: (_) => _onSubmit(),
           ),
           const SizedBox(height: 12),
           if (_error != null)
-            _Message(text: _error!, background: c.errorContainer, foreground: c.onErrorContainer)
+            SizedBox(width: double.infinity, child: InlineNotice(message: _error!, radius: AppRadius.md))
           else if (_success)
-            _Message(text: 'Contraseña actualizada.', background: c.successContainer, foreground: c.onSuccessContainer),
+            const SizedBox(
+              width: double.infinity,
+              child: InlineNotice(message: 'Contraseña actualizada.', tone: 'success', radius: AppRadius.md),
+            ),
           if (_error != null || _success) const SizedBox(height: 12),
           BaseButton(label: 'Cambiar contraseña', loading: _isSaving, onPressed: _onSubmit),
         ],
@@ -94,32 +102,12 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.text, required this.background, required this.foreground});
-
-  final String text;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
-        child: Text(text, style: TextStyle(fontSize: 14, color: foreground)),
-      ),
-    );
-  }
-}
-
 class _PasswordField extends StatelessWidget {
-  const _PasswordField({required this.label, required this.controller, this.autofillHints, this.onSubmitted});
+  const _PasswordField({required this.label, required this.controller, this.fillColor, this.autofillHints, this.onSubmitted});
 
   final String label;
   final TextEditingController controller;
+  final Color? fillColor;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
 
@@ -140,7 +128,7 @@ class _PasswordField extends StatelessWidget {
           autofillHints: autofillHints,
           onSubmitted: onSubmitted,
           textInputAction: onSubmitted == null ? TextInputAction.next : TextInputAction.done,
-          decoration: const InputDecoration(constraints: BoxConstraints(minHeight: 44)),
+          decoration: InputDecoration(fillColor: fillColor, constraints: const BoxConstraints(minHeight: 44)),
         ),
       ],
     );

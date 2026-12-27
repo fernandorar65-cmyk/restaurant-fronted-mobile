@@ -10,6 +10,7 @@ import '../../../core/config/env.dart';
 import '../../../core/http/http_client.dart';
 import '../../../core/site_context.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/time.dart';
@@ -550,7 +551,7 @@ class _SiteDashboardViewState extends State<SiteDashboardView> {
           decoration: BoxDecoration(
             color: c.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+            boxShadow: AppShadows.card,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

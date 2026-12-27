@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/site_context.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../stores/session_store.dart';
@@ -13,6 +14,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/feedback/confirm.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../../restaurants/types.dart';
 import '../api.dart';
 import '../types.dart';
@@ -319,7 +321,7 @@ class _SiteMenuViewState extends State<SiteMenuView> {
     if (_site.isLoading) {
       body = const SkeletonBlock(variant: 'page');
     } else if (_site.loadError != null && site == null) {
-      body = _Notice(message: _site.loadError!, tone: 'error');
+      body = InlineNotice(message: _site.loadError!);
     } else if (site != null) {
       body = _buildContent(context, site);
     } else {
@@ -360,11 +362,11 @@ class _SiteMenuViewState extends State<SiteMenuView> {
         ),
         const SizedBox(height: 16),
         if (!_hasActiveMenu) ...[
-          const _Notice(message: 'Esta sede no tiene ningún menú activo: los comensales verán la carta vacía.', tone: 'warning'),
+          const InlineNotice(message: 'Esta sede no tiene ningún menú activo: los comensales verán la carta vacía.', tone: 'warning'),
           const SizedBox(height: 12),
         ],
         if (error != null) ...[
-          _Notice(message: error, tone: 'error'),
+          InlineNotice(message: error),
           const SizedBox(height: 12),
         ],
 
@@ -374,7 +376,7 @@ class _SiteMenuViewState extends State<SiteMenuView> {
           decoration: BoxDecoration(
             color: c.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+            boxShadow: AppShadows.card,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -604,7 +606,7 @@ class _ProductTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+          boxShadow: AppShadows.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -662,29 +664,6 @@ class _ProductTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Aviso en línea. tone: 'error' | 'warning'.
-class _Notice extends StatelessWidget {
-  const _Notice({required this.message, required this.tone});
-
-  final String message;
-  final String tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final isError = tone == 'error';
-
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(color: isError ? c.errorContainer : c.tertiaryFixed, borderRadius: BorderRadius.circular(8)),
-        child: Text(message, style: TextStyle(fontSize: 14, color: isError ? c.onErrorContainer : c.onTertiaryContainer)),
       ),
     );
   }

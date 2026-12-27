@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../router/routes.dart';
 import '../../../stores/diner_store.dart';
@@ -225,7 +226,7 @@ class _TableEntryViewState extends State<TableEntryView> {
                       color: c.surfaceContainerLowest,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: c.outlineVariant.withValues(alpha: 0.3)),
-                      boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+                      boxShadow: AppShadows.card,
                     ),
                     child: Column(
                       children: [

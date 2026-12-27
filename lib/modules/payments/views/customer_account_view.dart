@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/polling.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/time.dart';
@@ -167,7 +169,7 @@ class _CustomerAccountViewState extends State<CustomerAccountView> {
       color: c.surfaceContainerLowest,
       borderRadius: BorderRadius.circular(24),
       border: Border.all(color: c.outlineVariant.withValues(alpha: 0.3)),
-      boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+      boxShadow: AppShadows.card,
     );
     final divider = Divider(height: 1, color: c.outlineVariant.withValues(alpha: 0.4));
 

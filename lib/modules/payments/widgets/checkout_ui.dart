@@ -14,9 +14,6 @@ IconData checkoutMethodIcon(String method) => switch (method) {
       _ => Icons.payment_rounded,
     };
 
-/// 5.0 → "5", 2.5 → "2.5" (como imprime los números la web).
-String formatPlainNumber(num value) => value == value.roundToDouble() ? value.round().toString() : value.toString();
-
 /// Tarjeta blanca con borde suave (`rounded-2xl bg-surface-container-lowest ring-1`).
 class CheckoutSection extends StatelessWidget {
   const CheckoutSection({super.key, required this.children, this.padding = const EdgeInsets.all(16), this.spacing = 12});

@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/number.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../types.dart';
-
-String _formatInput(double value) => value == value.roundToDouble() ? '${value.round()}' : '$value';
-
 /// Alta o edición de un insumo. El stock inicial se pide solo al crear; después cambia con movimientos.
 /// [onSave] devuelve true si se guardó (la hoja se cierra).
 class SupplyDialog extends StatefulWidget {
@@ -42,9 +40,9 @@ class _SupplyDialogState extends State<SupplyDialog> {
   late final TextEditingController _name = TextEditingController(text: _item?.name ?? '');
   late SupplyCategory _category = _item?.category ?? 'produce';
   late String _unit = _item?.unit ?? 'kg';
-  late final TextEditingController _stock = TextEditingController(text: _formatInput(_item?.stock ?? 0));
-  late final TextEditingController _minStock = TextEditingController(text: _formatInput(_item?.minStock ?? 0));
-  late final TextEditingController _unitCost = TextEditingController(text: _formatInput(_item?.unitCost ?? 0));
+  late final TextEditingController _stock = TextEditingController(text: formatPlainNumber(_item?.stock ?? 0));
+  late final TextEditingController _minStock = TextEditingController(text: formatPlainNumber(_item?.minStock ?? 0));
+  late final TextEditingController _unitCost = TextEditingController(text: formatPlainNumber(_item?.unitCost ?? 0));
   late final TextEditingController _supplier = TextEditingController(text: _item?.supplier ?? '');
   late bool _isActive = _item?.isActive ?? true;
   bool _touched = false;
@@ -178,7 +176,7 @@ class _SupplyDialogState extends State<SupplyDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(color: c.surfaceContainerLow, borderRadius: BorderRadius.circular(12)),
               child: Text(
-                'El stock (${_formatInput(item.stock)} ${item.unit}) se modifica registrando entradas, salidas, mermas o conteos.',
+                'El stock (${formatPlainNumber(item.stock)} ${item.unit}) se modifica registrando entradas, salidas, mermas o conteos.',
                 style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
               ),
             ),

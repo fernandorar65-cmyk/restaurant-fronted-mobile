@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// Campo de los formularios de acceso (cliente y restaurante): etiqueta, input y error.
-/// type: 'text' | 'email' | 'password'
+/// type: 'text' | 'name' | 'email' | 'password'
 class AuthTextField extends StatefulWidget {
   const AuthTextField({
     super.key,
@@ -51,7 +51,11 @@ class _AuthTextFieldState extends State<AuthTextField> {
           obscureText: isPassword && !_isPasswordVisible,
           autocorrect: !isPassword && widget.type != 'email',
           enableSuggestions: !isPassword,
-          keyboardType: widget.type == 'email' ? TextInputType.emailAddress : TextInputType.text,
+          keyboardType: switch (widget.type) {
+            'email' => TextInputType.emailAddress,
+            'name' => TextInputType.name,
+            _ => TextInputType.text,
+          },
           autofillHints: widget.autofillHints,
           textInputAction: widget.textInputAction,
           onSubmitted: widget.onSubmitted,

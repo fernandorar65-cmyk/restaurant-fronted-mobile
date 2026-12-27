@@ -1,3 +1,4 @@
+import '../../core/errors/app_errors.dart';
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
 import '../../core/utils/money.dart';

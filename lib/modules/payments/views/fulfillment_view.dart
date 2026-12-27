@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/number.dart';
 import '../../../router/routes.dart';
 import '../../../stores/cart_store.dart';
 import '../../../stores/checkout_store.dart';

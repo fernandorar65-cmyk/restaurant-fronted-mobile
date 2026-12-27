@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/time.dart';
@@ -11,7 +13,6 @@ import '../../../stores/diner_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/base/status_badge.dart';
-import '../../orders/api.dart' show errorMessage;
 import '../../orders/order_status_labels.dart';
 
 import '../api.dart';
@@ -64,7 +65,7 @@ class _DinerVisitsViewState extends State<DinerVisitsView> {
     final emptyBox = BoxDecoration(
       color: c.surfaceContainerLowest,
       borderRadius: BorderRadius.circular(16),
-      boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+      boxShadow: AppShadows.card,
     );
 
     return RefreshIndicator(

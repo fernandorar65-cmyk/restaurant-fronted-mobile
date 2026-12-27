@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/site_context.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/string.dart';
 import '../../../core/utils/time.dart';
@@ -20,8 +22,8 @@ import '../../../widgets/base/kpi_tile.dart';
 import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/base/status_badge.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../../administration/admin_labels.dart';
-import '../../orders/api.dart' show errorMessage;
 import '../../restaurants/types.dart';
 import '../api.dart';
 import '../types.dart';
@@ -179,7 +181,7 @@ class _SiteSuppliesViewState extends State<SiteSuppliesView> {
     if (_site.isLoading) {
       body = const SkeletonBlock(variant: 'page');
     } else if (_site.loadError != null) {
-      body = _Notice(message: _site.loadError!);
+      body = InlineNotice(message: _site.loadError!);
     } else if (site != null) {
       body = _buildContent(context, site);
     } else {
@@ -671,7 +673,7 @@ class _ListCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))],
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         children: [
@@ -698,26 +700,6 @@ class _EmptyCard extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(color: c.surfaceContainerLowest, borderRadius: BorderRadius.circular(16)),
       child: Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
-    );
-  }
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(8)),
-        child: Text(message, style: TextStyle(fontSize: 14, color: c.onErrorContainer)),
-      ),
     );
   }
 }

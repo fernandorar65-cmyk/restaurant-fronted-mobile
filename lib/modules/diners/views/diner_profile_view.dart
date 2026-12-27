@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/string.dart';
@@ -13,7 +14,7 @@ import '../../../stores/toast_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../auth/validation.dart';
-import '../../orders/api.dart' show errorMessage;
+import '../../auth/widgets/change_password_form.dart';
 import '../api.dart';
 import '../types.dart';
 
@@ -466,7 +467,8 @@ class _DinerProfileViewState extends State<DinerProfileView> {
           card([
             Text('Seguridad', style: AppFonts.headline(fontSize: 18, color: c.onSurface)),
             const SizedBox(height: 16),
-            _ChangePasswordForm(
+            ChangePasswordForm(
+              fieldColor: c.surface,
               submit: (current, next) async {
                 final diner = context.read<DinerStore>();
                 if (diner.customer != null) {
@@ -479,113 +481,6 @@ class _DinerProfileViewState extends State<DinerProfileView> {
           BaseButton(label: 'Cerrar sesión', variant: 'danger-soft', size: 'lg', block: true, onPressed: _logout),
         ],
       ),
-    );
-  }
-}
-
-/// Cambio de contraseña (equivale a ChangePasswordForm.vue).
-class _ChangePasswordForm extends StatefulWidget {
-  const _ChangePasswordForm({required this.submit});
-
-  final Future<void> Function(String currentPassword, String nextPassword) submit;
-
-  @override
-  State<_ChangePasswordForm> createState() => _ChangePasswordFormState();
-}
-
-class _ChangePasswordFormState extends State<_ChangePasswordForm> {
-  final TextEditingController _current = TextEditingController();
-  final TextEditingController _next = TextEditingController();
-  final TextEditingController _confirm = TextEditingController();
-  String? _error;
-  bool _success = false;
-  bool _isSaving = false;
-
-  @override
-  void dispose() {
-    _current.dispose();
-    _next.dispose();
-    _confirm.dispose();
-    super.dispose();
-  }
-
-  Future<void> _onSubmit() async {
-    setState(() {
-      _success = false;
-      _error = (_current.text.isEmpty ? 'Ingresa tu contraseña actual.' : null) ??
-          validatePassword(_next.text) ??
-          (_next.text != _confirm.text ? 'Las contraseñas nuevas no coinciden.' : null) ??
-          (_next.text == _current.text ? 'La nueva contraseña debe ser distinta a la actual.' : null);
-    });
-
-    if (_error != null) return;
-
-    setState(() => _isSaving = true);
-
-    try {
-      await widget.submit(_current.text, _next.text);
-      if (!mounted) return;
-      _current.clear();
-      _next.clear();
-      _confirm.clear();
-      setState(() => _success = true);
-    } catch (caught) {
-      if (mounted) setState(() => _error = errorMessage(caught, 'No se pudo cambiar la contraseña.'));
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-
-    Widget field(String label, TextEditingController controller, List<String> hints) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.onSurfaceVariant)),
-              ),
-              TextField(
-                controller: controller,
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                autofillHints: hints,
-                decoration: InputDecoration(fillColor: c.surface),
-              ),
-            ],
-          ),
-        );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        field('Contraseña actual', _current, const [AutofillHints.password]),
-        field('Nueva contraseña', _next, const [AutofillHints.newPassword]),
-        field('Repite la nueva', _confirm, const [AutofillHints.newPassword]),
-        if (_error != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(12)),
-            child: Text(_error!, style: TextStyle(fontSize: 14, color: c.onErrorContainer)),
-          )
-        else if (_success)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: c.successContainer, borderRadius: BorderRadius.circular(12)),
-            child: Text('Contraseña actualizada.', style: TextStyle(fontSize: 14, color: c.onSuccessContainer)),
-          ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: BaseButton(label: 'Cambiar contraseña', loading: _isSaving, onPressed: _onSubmit),
-        ),
-      ],
     );
   }
 }
