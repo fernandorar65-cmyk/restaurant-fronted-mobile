@@ -61,7 +61,34 @@ String _formatVisitedAt(String iso) {
   return 'hace $days días';
 }
 
-/// Inicio del comensal: buscar una sede en el mapa o la lista, escanear el QR de la mesa
+String _placeLabel(RestaurantSite site) {
+  if (site.city.trim().isNotEmpty) return site.city.trim();
+  return site.address.trim();
+}
+
+String _fulfillmentLabel(SiteFulfillment fulfillment) {
+  return [
+    if (fulfillment.dineIn) 'Mesa',
+    if (fulfillment.pickup) 'Recojo',
+    if (fulfillment.delivery) 'Delivery',
+  ].join(' · ');
+}
+
+String _fulfillmentPhrase(SiteFulfillment fulfillment) {
+  final parts = [
+    if (fulfillment.dineIn) 'mesa',
+    if (fulfillment.pickup) 'recojo',
+    if (fulfillment.delivery) 'delivery',
+  ];
+  if (parts.isEmpty) return '';
+  if (parts.length == 1) return 'Pide en ${parts.first}';
+  if (parts.length == 2) return 'Pide en ${parts.first} y ${parts.last}';
+  return 'Pide en ${parts[0]}, ${parts[1]} y ${parts[2]}';
+}
+
+bool _hasCoordinates(RestaurantSite site) => site.lat != null && site.lng != null;
+
+/// Inicio del comensal: buscar una sede, verla en el mapa, escanear el QR de la mesa
 /// o volver a una sede reciente.
 class RestaurantSelectView extends StatefulWidget {
   const RestaurantSelectView({super.key});
@@ -79,9 +106,9 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
   bool _isLoading = true;
   String? _category;
   String? _selectedId;
+  String _view = 'nearby';
 
   MapPoint? _userLocation;
-  bool _locating = false;
   String? _locationError;
 
   @override
@@ -148,43 +175,39 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
     }
   }
 
-  /// Si ya dio permiso antes, se ubica sin volver a preguntar.
+  /// Si el permiso ya estaba concedido, ubica sin volver a preguntar.
   Future<void> _locateIfGranted() async {
     try {
       final permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
-        await _locate();
+        await _locate(requestPermission: false);
       }
-    } catch (_) {
-      // Sin servicio de ubicación: se espera a que pulse "Cerca de mí".
-    }
+    } catch (_) {}
   }
 
-  Future<void> _locate() async {
-    setState(() {
-      _locating = true;
-      _locationError = null;
-    });
+  Future<void> _locate({bool requestPermission = true}) async {
+    if (requestPermission && mounted) setState(() => _locationError = null);
 
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        if (mounted) setState(() => _locationError = 'La ubicación del teléfono está desactivada. Puedes buscar por ciudad o nombre.');
+        if (mounted && requestPermission) {
+          setState(() => _locationError = 'La ubicación del teléfono está desactivada. Puedes buscar por ciudad o nombre.');
+        }
         return;
       }
 
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && requestPermission) {
         permission = await Geolocator.requestPermission();
       }
 
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        if (mounted) setState(() => _locationError = 'No diste permiso de ubicación. Puedes buscar por ciudad o nombre.');
         return;
       }
 
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 10)),
-      );
+      ).timeout(const Duration(seconds: 12));
 
       if (mounted) {
         setState(() {
@@ -193,10 +216,20 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _locationError = 'No pudimos obtener tu ubicación. Inténtalo de nuevo.');
-    } finally {
-      if (mounted) setState(() => _locating = false);
+      if (mounted && requestPermission) {
+        setState(() => _locationError = 'No pudimos obtener tu ubicación. Inténtalo de nuevo.');
+      }
     }
+  }
+
+  ({RestaurantSite site, double? distance})? _selectedSite(List<({RestaurantSite site, double? distance})> results) {
+    for (final item in results) {
+      if (item.site.id == _selectedId) return item;
+    }
+    for (final item in results) {
+      if (_hasCoordinates(item.site)) return item;
+    }
+    return results.isEmpty ? null : results.first;
   }
 
   void _selectFromMap(String id) {
@@ -241,6 +274,14 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
       for (final recent in diner.recentRestaurants)
         for (final site in open.where((item) => item.id == recent.id)) (site: site, visitedAt: recent.visitedAt),
     ];
+    final query = normalizeSearch(_search.text);
+    final visibleRecents = [
+      for (final recent in recents)
+        if (query.isEmpty ||
+            [recent.site.name, recent.site.city, recent.site.cuisine, recent.site.address].any((field) => normalizeSearch(field).contains(query)))
+          recent,
+    ];
+    final mappedCount = results.where((item) => _hasCoordinates(item.site)).length;
 
     for (final item in results) {
       _itemKeys.putIfAbsent(item.site.id, GlobalKey.new);
@@ -250,123 +291,83 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
       onRefresh: _loadRestaurants,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           if (diner.customer != null) ...[
             Text(
-              'Hola, ${diner.customer!.name.split(' ').first} 👋',
+              'Hola, ${diner.customer!.name.split(' ').first}',
               style: AppFonts.label(fontSize: 15, fontWeight: FontWeight.w500, color: c.onSurfaceVariant),
             ),
             const SizedBox(height: 4),
           ],
-          const HeadingText('¿Dónde comemos ', accent: 'hoy?', fontSize: 36, height: 1.05),
-          const SizedBox(height: 8),
-          Text('Encuentra una sede cerca y mira su carta.', style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
-          const SizedBox(height: 20),
+          const HeadingText('¿Dónde comemos ', accent: 'hoy?', fontSize: 32, height: 1.05),
+          const SizedBox(height: 16),
           if (diner.isReadyToOrder) ...[
             _ContinueCard(
               title: '${diner.restaurantName ?? ''} · Mesa ${diner.tableNumber}',
               onTap: () => context.go(diner.attentionId != null ? Routes.orderStatus(diner.attentionId!) : diner.menuRoute),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
           _ScanQrButton(onTap: _openScanner),
-          const SizedBox(height: 20),
-
-          // Mapa con buscador flotante.
-          Container(
-            height: 352,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: c.outlineVariant.withValues(alpha: 0.5)),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: RestaurantMap(
-                    restaurants: results.map((item) => item.site).toList(),
-                    selectedId: _selectedId,
-                    userLocation: _userLocation,
-                    onSelect: _selectFromMap,
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  top: 12,
-                  child: Material(
-                    color: c.surfaceContainerLowest.withValues(alpha: 0.95),
-                    elevation: 3,
-                    shadowColor: Colors.black26,
-                    shape: const StadiumBorder(),
-                    child: TextField(
-                      controller: _search,
-                      textInputAction: TextInputAction.search,
-                      style: TextStyle(fontSize: 14, color: c.onSurface),
-                      decoration: InputDecoration(
-                        hintText: 'Busca por nombre, ciudad o cocina',
-                        prefixIcon: Icon(Icons.search_rounded, color: c.outline),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Borrar búsqueda',
-                                icon: Icon(Icons.close_rounded, color: c.outline),
-                                onPressed: _search.clear,
-                              ),
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(999),
-                          borderSide: BorderSide(color: c.primaryInk, width: 2),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            style: TextStyle(fontSize: 14, color: c.onSurface),
+            decoration: InputDecoration(
+              hintText: 'Buscar restaurante, ciudad o cocina',
+              prefixIcon: Icon(Icons.search_rounded, color: c.outline),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Borrar búsqueda',
+                      icon: Icon(Icons.close_rounded, color: c.outline),
+                      onPressed: _search.clear,
                     ),
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: Material(
-                    color: c.surfaceContainerLowest,
-                    elevation: 3,
-                    shadowColor: Colors.black26,
-                    shape: StadiumBorder(side: BorderSide(color: c.outlineVariant.withValues(alpha: 0.5))),
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: _locating ? null : _locate,
-                      child: Opacity(
-                        opacity: _locating ? 0.6 : 1,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 44),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (_locating)
-                                  SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: c.primaryInk))
-                                else
-                                  Icon(Icons.my_location_rounded, size: 16, color: c.primaryInk),
-                                const SizedBox(width: 8),
-                                Text(
-                                  _locating ? 'Buscando…' : (_userLocation != null ? 'Actualizar ubicación' : 'Cerca de mí'),
-                                  style: AppFonts.label(fontSize: 14, color: c.onSurface),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
-          if (_locationError != null) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _FilterChip(
+                  label: 'Cercanos',
+                  icon: Icons.near_me_outlined,
+                  selected: _view == 'nearby',
+                  expand: true,
+                  onTap: () => setState(() => _view = 'nearby'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _FilterChip(
+                  label: 'Ver mapa',
+                  icon: Icons.map_outlined,
+                  selected: _view == 'map',
+                  expand: true,
+                  onTap: () {
+                    setState(() {
+                      _view = 'map';
+                      _selectedId ??= _results.where((item) => _hasCoordinates(item.site)).firstOrNull?.site.id;
+                    });
+                    _locate();
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _FilterChip(
+                  label: 'Recientes',
+                  icon: Icons.history_rounded,
+                  selected: _view == 'recents',
+                  expand: true,
+                  onTap: () => setState(() => _view = 'recents'),
+                ),
+              ),
+            ],
+          ),
+          if (_view == 'map' && _locationError != null) ...[
             const SizedBox(height: 12),
             Semantics(
               liveRegion: true,
@@ -377,10 +378,8 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
               ),
             ),
           ],
-
-          // Filtro por tipo de local.
-          if (categories.length > 1) ...[
-            const SizedBox(height: 16),
+          if (_view != 'recents' && categories.length > 1) ...[
+            const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
@@ -399,28 +398,19 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
               ),
             ),
           ],
-
-          // Resultados.
-          const SizedBox(height: 24),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: HeadingText(_userLocation != null ? 'Cerca de ti' : 'Restaurantes'),
-              ),
-              if (!_isLoading && !_hasLoadError)
-                Text(
-                  '${results.length} ${results.length == 1 ? 'sede' : 'sedes'}',
-                  style: AppFonts.label(fontSize: 12, fontWeight: FontWeight.w500, color: c.onSurfaceVariant),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           if (_isLoading)
             const SkeletonBlock(rows: 3)
           else if (_hasLoadError)
             DinerNotice(kind: 'connection', onRetry: _loadRestaurants)
+          else if (_view == 'recents')
+            _RecentsSection(
+              recents: visibleRecents,
+              emptyLabel: recents.isEmpty
+                  ? 'Aquí verás las sedes que visites o cuya carta consultes.'
+                  : 'No encontramos recientes con esa búsqueda.',
+              onOpen: _browseMenu,
+            )
           else if (results.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -431,90 +421,74 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
                 style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
               ),
             )
-          else
+          else ...[
+            if (_view == 'map') ...[
+              if (mappedCount == 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  decoration: BoxDecoration(color: c.surfaceContainerLow, borderRadius: BorderRadius.circular(16)),
+                  child: Text(
+                    'Estas sedes todavía no tienen ubicación en el mapa. Puedes abrir su carta desde la lista.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
+                  ),
+                )
+              else ...[
+                _MapPanel(
+                  restaurants: results.map((item) => item.site).toList(),
+                  selectedId: _selectedId,
+                  userLocation: _userLocation,
+                  onSelect: _selectFromMap,
+                ),
+                if (_selectedSite(results) != null) ...[
+                  const SizedBox(height: 12),
+                  _MapPreviewCard(
+                    site: _selectedSite(results)!.site,
+                    distance: _selectedSite(results)!.distance,
+                    onMenu: () => _browseMenu(_selectedSite(results)!.site),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 16),
+            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: HeadingText(_userLocation != null ? 'Sedes cercanas' : 'Sedes')),
+                Text(
+                  '${results.length} ${results.length == 1 ? 'sede' : 'sedes'}',
+                  style: AppFonts.label(fontSize: 12, fontWeight: FontWeight.w500, color: c.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             for (final item in results)
               Padding(
                 key: _itemKeys[item.site.id],
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _ResultCard(
-                  site: item.site,
-                  distance: item.distance,
-                  selected: _selectedId == item.site.id,
-                  onTap: () => setState(() => _selectedId = item.site.id),
-                  onMenu: () => _browseMenu(item.site),
-                ),
-              ),
-
-          // Recientes.
-          const SizedBox(height: 24),
-          const HeadingText('Recientes'),
-          const SizedBox(height: 12),
-          if (recents.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: c.outlineVariant)),
-              child: Text(
-                'Aquí verás las sedes que visites o cuya carta consultes.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
-              ),
-            )
-          else
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: c.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: c.outlineVariant.withValues(alpha: 0.4)),
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: [
-                    for (final (index, recent) in recents.indexed) ...[
-                      if (index > 0) Divider(height: 1, color: c.outlineVariant.withValues(alpha: 0.5)),
-                      InkWell(
-                        onTap: () => _browseMenu(recent.site),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 64),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            child: Row(
-                              children: [
-                                _SiteImage(url: recent.site.imageUrl, size: 44, radius: 8),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        recent.site.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.onSurface),
-                                      ),
-                                      Text(
-                                        '${recent.site.city} · ${_formatVisitedAt(recent.visitedAt)}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(Icons.chevron_right_rounded, color: c.outline),
-                              ],
-                            ),
-                          ),
-                        ),
+                child: _view == 'map'
+                    ? _CompactSiteCard(
+                        site: item.site,
+                        distance: item.distance,
+                        selected: _selectedId == item.site.id,
+                        onTap: () {
+                          if (_hasCoordinates(item.site)) {
+                            _selectFromMap(item.site.id);
+                          } else {
+                            _browseMenu(item.site);
+                          }
+                        },
+                      )
+                    : _ResultCard(
+                        site: item.site,
+                        distance: item.distance,
+                        selected: _selectedId == item.site.id,
+                        onTap: () => _browseMenu(item.site),
                       ),
-                    ],
-                  ],
-                ),
               ),
-            ),
-
-          const SizedBox(height: 24),
+          ],
+          const SizedBox(height: 12),
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -534,26 +508,266 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
 }
 
 class _SiteImage extends StatelessWidget {
-  const _SiteImage({required this.url, required this.size, this.radius = 12});
+  const _SiteImage({required this.url, this.size, this.height, this.radius = 12, this.expand = false});
 
   final String url;
-  final double size;
+  final double? size;
+  final double? height;
   final double radius;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final fallback = Container(
-      width: size,
-      height: size,
+    final fallback = ColoredBox(
       color: c.surfaceContainer,
-      alignment: Alignment.center,
-      child: Icon(Icons.storefront_outlined, color: c.outline),
+      child: Center(child: Icon(Icons.storefront_outlined, size: expand ? 40 : 22, color: c.outline)),
     );
+
+    final width = expand ? double.infinity : size;
+    final resolvedHeight = expand ? (height ?? 168) : size;
+    final image = url.trim().isEmpty
+        ? fallback
+        : Image.network(
+            url,
+            width: width,
+            height: resolvedHeight,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => fallback,
+          );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => fallback),
+      child: SizedBox(width: width, height: resolvedHeight, child: image),
+    );
+  }
+}
+
+class _MapPanel extends StatelessWidget {
+  const _MapPanel({
+    required this.restaurants,
+    required this.selectedId,
+    required this.userLocation,
+    required this.onSelect,
+  });
+
+  final List<RestaurantSite> restaurants;
+  final String? selectedId;
+  final MapPoint? userLocation;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+
+    return Container(
+      height: 248,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: c.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      child: RestaurantMap(
+        restaurants: restaurants,
+        selectedId: selectedId,
+        userLocation: userLocation,
+        onSelect: onSelect,
+      ),
+    );
+  }
+}
+
+class _MapPreviewCard extends StatelessWidget {
+  const _MapPreviewCard({required this.site, required this.distance, required this.onMenu});
+
+  final RestaurantSite site;
+  final double? distance;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final subtitle = [
+      if (site.address.trim().isNotEmpty) site.address.trim(),
+      if (distance != null) _formatDistance(distance!),
+    ].join(' · ');
+
+    return Material(
+      color: c.surfaceContainerLowest,
+      elevation: 2,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        child: Row(
+          children: [
+            _SiteImage(url: site.imageUrl, size: 56, radius: 14),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(site.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.title(fontSize: 15, color: c.heading)),
+                  if (subtitle.isNotEmpty)
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              color: c.primary,
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onMenu,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 40, minWidth: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text('Ver carta', style: AppFonts.label(fontSize: 13, color: c.onPrimary)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactSiteCard extends StatelessWidget {
+  const _CompactSiteCard({required this.site, required this.distance, required this.selected, required this.onTap});
+
+  final RestaurantSite site;
+  final double? distance;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fulfillment = _fulfillmentLabel(site.fulfillment);
+    final place = [
+      if (_placeLabel(site).isNotEmpty) _placeLabel(site),
+      if (distance != null) _formatDistance(distance!),
+    ].join(' · ');
+
+    return Material(
+      color: c.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: selected ? BorderSide(color: c.primaryInk, width: 2) : BorderSide(color: c.outlineVariant.withValues(alpha: 0.4)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          child: Row(
+            children: [
+              _SiteImage(url: site.imageUrl, size: 52, radius: 14),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(site.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.title(fontSize: 15, color: c.heading)),
+                    if (place.isNotEmpty)
+                      Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+                    if (fulfillment.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(fulfillment, style: AppFonts.label(fontSize: 12, color: c.primaryInk)),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.primaryInk),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentsSection extends StatelessWidget {
+  const _RecentsSection({required this.recents, required this.emptyLabel, required this.onOpen});
+
+  final List<({RestaurantSite site, String visitedAt})> recents;
+  final String emptyLabel;
+  final ValueChanged<RestaurantSite> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+
+    if (recents.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: c.outlineVariant)),
+        child: Text(emptyLabel, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
+      );
+    }
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: c.outlineVariant.withValues(alpha: 0.4)),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (final (index, recent) in recents.indexed) ...[
+              if (index > 0) Divider(height: 1, color: c.outlineVariant.withValues(alpha: 0.5)),
+              InkWell(
+                onTap: () => onOpen(recent.site),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 64),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        _SiteImage(url: recent.site.imageUrl, size: 44, radius: 8),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                recent.site.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.onSurface),
+                              ),
+                              Text(
+                                [
+                                  if (_placeLabel(recent.site).isNotEmpty) _placeLabel(recent.site),
+                                  _formatVisitedAt(recent.visitedAt),
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: c.outline),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -620,33 +834,38 @@ class _ScanQrButton extends StatelessWidget {
     final c = context.colors;
 
     return Material(
-      color: c.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: c.primaryInk, width: 1.5)),
+      color: c.deep,
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.qr_code_scanner_rounded, color: c.onPrimary),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Escanear QR de la mesa', style: AppFonts.label(fontSize: 16, color: c.onSurface)),
+                    Text('¿Ya estás en tu mesa?', style: AppFonts.label(fontSize: 12, color: c.deepAccent)),
                     const SizedBox(height: 2),
-                    Text('¿Ya estás en el local? Pide desde tu mesa.', style: TextStyle(fontSize: 13, color: c.onSurfaceVariant)),
+                    Text('Escanea el QR y pide directo', style: AppFonts.headline(fontSize: 16, color: c.onDeep, height: 1.2)),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: c.primaryInk),
+              const SizedBox(width: 12),
+              Container(
+                constraints: const BoxConstraints(minHeight: 40, minWidth: 72),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(999)),
+                child: Row(
+                  children: [
+                    Icon(Icons.qr_code_scanner_rounded, size: 18, color: c.onPrimary),
+                    const SizedBox(width: 6),
+                    Text('QR', style: AppFonts.label(fontSize: 14, color: c.onPrimary)),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -656,30 +875,50 @@ class _ScanQrButton extends StatelessWidget {
 }
 
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, required this.selected, required this.onTap});
+  const _FilterChip({required this.label, required this.selected, required this.onTap, this.icon, this.expand = false});
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final IconData? icon;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final foreground = selected ? c.onPrimary : c.onSurfaceVariant;
 
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? c.primary : c.surfaceContainerLowest,
+        color: selected ? c.deep : c.surfaceContainerLowest,
         shape: StadiumBorder(side: selected ? BorderSide.none : BorderSide(color: c.outlineVariant)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: expand ? 8 : 16),
             alignment: Alignment.center,
-            child: Text(label, style: AppFonts.label(fontSize: 14, color: selected ? c.onPrimary : c.onSurfaceVariant)),
+            child: Row(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16, color: selected ? c.onDeep : foreground),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.label(fontSize: 14, color: selected ? c.onDeep : foreground),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -688,99 +927,93 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.site, required this.distance, required this.selected, required this.onTap, required this.onMenu});
+  const _ResultCard({required this.site, required this.distance, required this.selected, required this.onTap});
 
   final RestaurantSite site;
   final double? distance;
   final bool selected;
   final VoidCallback onTap;
-  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final phrase = _fulfillmentPhrase(site.fulfillment);
+    final place = _placeLabel(site);
+    final meta = [
+      if (site.cuisine.trim().isNotEmpty) site.cuisine.trim(),
+      if (distance != null) 'A ${_formatDistance(distance!)}',
+    ].join(' · ');
 
     return Material(
       color: c.surfaceContainerLowest,
+      clipBehavior: Clip.antiAlias,
+      elevation: 1,
+      shadowColor: Colors.black12,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: selected ? BorderSide(color: c.primaryInk, width: 2) : BorderSide(color: c.outlineVariant.withValues(alpha: 0.4)),
+        side: selected ? BorderSide(color: c.primaryInk, width: 2) : BorderSide(color: c.outlineVariant.withValues(alpha: 0.35)),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _SiteImage(url: site.imageUrl, size: 96, radius: 16),
-              const SizedBox(width: 16),
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 96),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Stack(
+              children: [
+                _SiteImage(url: site.imageUrl, expand: true, height: 168, radius: 0),
+                if (phrase.isNotEmpty)
+                  Positioned(
+                    left: 12,
+                    top: 12,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                      decoration: BoxDecoration(
+                        color: c.surfaceContainerLowest.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Text(
-                              site.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppFonts.title(fontSize: 16, color: c.heading),
-                            ),
-                          ),
-                          if (distance != null) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: c.primaryFixed, borderRadius: BorderRadius.circular(999)),
-                              child: Text(_formatDistance(distance!), style: AppFonts.label(fontSize: 12, color: c.onPrimaryFixed)),
-                            ),
-                          ],
+                          Icon(Icons.check_circle_rounded, size: 16, color: c.primaryInk),
+                          const SizedBox(width: 6),
+                          Text(phrase, style: AppFonts.label(fontSize: 12, color: c.onSurface)),
                         ],
                       ),
-                      Text(
-                        site.cuisine.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.label(fontSize: 12, color: c.tertiary, letterSpacing: 0.5),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(site.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(child: Text(site.categoryLabel, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant))),
-                          Material(
-                            color: c.primary,
-                            shape: const StadiumBorder(),
-                            child: InkWell(
-                              customBorder: const StadiumBorder(),
-                              onTap: onMenu,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(minHeight: 40, minWidth: 44),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                                  child: Center(
-                                    widthFactor: 1,
-                                    child: Text('Ver carta', style: AppFonts.label(fontSize: 14, color: c.onPrimary)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(site.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppFonts.title(fontSize: 20, color: c.heading)),
+                        if (meta.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.onSurfaceVariant)),
+                        ],
+                        if (place.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.onSurfaceVariant)),
+                        ],
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: c.successContainer, borderRadius: BorderRadius.circular(999)),
+                          child: Text('Disponible', style: AppFonts.label(fontSize: 12, color: c.onSuccessContainer)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: c.heading, size: 28),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

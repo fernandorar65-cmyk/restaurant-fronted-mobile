@@ -68,6 +68,14 @@ class _RestaurantMapState extends State<RestaurantMap> with TickerProviderStateM
 
   LatLng _point(RestaurantSite site) => LatLng(site.lat!, site.lng!);
 
+  String? _distanceLabel(RestaurantSite site) {
+    final user = widget.userLocation;
+    if (user == null) return null;
+    final meters = _distance.as(LengthUnit.Meter, LatLng(user.lat, user.lng), _point(site));
+    if (meters < 1000) return '${meters.round()} m';
+    return '${(meters / 1000).toStringAsFixed(meters < 10000 ? 1 : 0)} km';
+  }
+
   /// Encuadra todas las sedes.
   void _fitAll() {
     if (!mounted) return;
@@ -175,16 +183,24 @@ class _RestaurantMapState extends State<RestaurantMap> with TickerProviderStateM
                 ])
                   Marker(
                     point: _point(site),
-                    width: 200,
-                    height: 44,
+                    width: 210,
+                    height: 48,
                     alignment: Alignment.topCenter,
                     child: _RestaurantPin(
                       name: site.name,
+                      distance: _distanceLabel(site),
                       selected: site.id == widget.selectedId,
                       onTap: () => widget.onSelect(site.id),
                     ),
                   ),
-                if (user != null) Marker(point: LatLng(user.lat, user.lng), width: 40, height: 40, child: const _UserDot()),
+                if (user != null)
+                  Marker(
+                    point: LatLng(user.lat, user.lng),
+                    width: 96,
+                    height: 58,
+                    alignment: Alignment.topCenter,
+                    child: const _UserDot(),
+                  ),
               ],
             ),
             const SimpleAttributionWidget(source: Text('OpenStreetMap'), alignment: Alignment.bottomRight),
@@ -197,51 +213,54 @@ class _RestaurantMapState extends State<RestaurantMap> with TickerProviderStateM
 
 /// Pin con el nombre de la sede; el seleccionado se destaca en color primario.
 class _RestaurantPin extends StatelessWidget {
-  const _RestaurantPin({required this.name, required this.selected, required this.onTap});
+  const _RestaurantPin({required this.name, required this.distance, required this.selected, required this.onTap});
 
   final String name;
+  final String? distance;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final background = selected ? c.primary : c.surfaceContainerLowest;
-    final foreground = selected ? c.onPrimary : c.onSurface;
+    final background = selected ? c.deep : c.surfaceContainerLowest;
+    final foreground = selected ? c.onDeep : c.onSurface;
+    final accent = selected ? c.deepAccent : c.primaryInk;
+    final label = distance == null ? name : '$name · $distance';
 
     return Semantics(
       button: true,
-      label: name,
+      label: label,
       selected: selected,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedScale(
-          scale: selected ? 1.1 : 1,
+          scale: selected ? 1.08 : 1,
           duration: const Duration(milliseconds: 200),
           alignment: Alignment.bottomCenter,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Container(
-                constraints: const BoxConstraints(maxWidth: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                constraints: const BoxConstraints(maxWidth: 210),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: background,
                   borderRadius: BorderRadius.circular(999),
                   border: selected ? null : Border.all(color: c.outlineVariant),
                   boxShadow: [
                     const BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2)),
-                    if (selected) BoxShadow(color: c.primary.withValues(alpha: 0.25), spreadRadius: 4),
+                    if (selected) BoxShadow(color: c.deep.withValues(alpha: 0.25), spreadRadius: 4),
                   ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.restaurant_rounded, size: 14, color: foreground),
+                    Icon(Icons.restaurant_rounded, size: 14, color: accent),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.label(fontSize: 12, color: foreground)),
+                      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.label(fontSize: 12, color: foreground)),
                     ),
                   ],
                 ),
@@ -281,26 +300,44 @@ class _UserDotState extends State<_UserDot> with SingleTickerProviderStateMixin 
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return Stack(
-      alignment: Alignment.center,
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
-        AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) => Container(
-            width: 20 + 20 * _controller.value,
-            height: 20 + 20 * _controller.value,
-            decoration: BoxDecoration(color: c.primary.withValues(alpha: 0.4 * (1 - _controller.value)), shape: BoxShape.circle),
+        SizedBox(
+          width: 36,
+          height: 36,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) => Container(
+                  width: 18 + 16 * _controller.value,
+                  height: 18 + 16 * _controller.value,
+                  decoration: BoxDecoration(color: c.primary.withValues(alpha: 0.4 * (1 - _controller.value)), shape: BoxShape.circle),
+                ),
+              ),
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: c.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4)],
+                ),
+              ),
+            ],
           ),
         ),
         Container(
-          width: 20,
-          height: 20,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
-            color: c.primary,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4)],
+            color: c.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
           ),
+          child: Text('Tú estás aquí', style: AppFonts.label(fontSize: 10, color: c.onSurface)),
         ),
       ],
     );
