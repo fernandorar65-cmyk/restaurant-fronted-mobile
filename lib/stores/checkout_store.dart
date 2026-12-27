@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/storage/local_storage.dart';
 import '../core/utils/json.dart';
 import '../modules/payments/checkout.dart';
+import '../modules/payments/types.dart';
 
 const String _checkoutKey = 'restaurant-cmr:checkout';
 
@@ -94,7 +95,7 @@ class CheckoutStore extends ChangeNotifier {
       final pickupJson = asMap(json['pickup']);
       final deliveryJson = asMap(json['delivery']);
       restaurantId = asStringOrNull(json['restaurantId']);
-      mode = asStringOrNull(json['mode']);
+      mode = asEnumOrNull(FulfillmentMode.values, json['mode']);
       contact = CheckoutContact(name: asString(contactJson['name']), phone: asString(contactJson['phone']));
       pickup = PickupDetails(arrivalTime: asString(pickupJson['arrivalTime']), eatIn: asBool(pickupJson['eatIn'], true));
       delivery = DeliveryDetails(
@@ -103,7 +104,7 @@ class CheckoutStore extends ChangeNotifier {
         lat: asDoubleOrNull(deliveryJson['lat']),
         lng: asDoubleOrNull(deliveryJson['lng']),
       );
-      method = isCheckoutMethod(json['method']) ? json['method'] as String : null;
+      method = asCheckoutMethod(json['method']);
     }
   }
 
@@ -112,7 +113,7 @@ class CheckoutStore extends ChangeNotifier {
   CheckoutContact contact = CheckoutContact();
   PickupDetails pickup = PickupDetails();
   DeliveryDetails delivery = DeliveryDetails();
-  CheckoutMethod? method;
+  PaymentMethod? method;
   CheckoutReceipt? lastReceipt;
 
   /// Un borrador de otra sede no sirve: modo, horario y dirección dependen de la sede.
@@ -132,7 +133,7 @@ class CheckoutStore extends ChangeNotifier {
     save();
   }
 
-  void setMethod(CheckoutMethod? next) {
+  void setMethod(PaymentMethod? next) {
     method = next;
     save();
   }
@@ -155,11 +156,11 @@ class CheckoutStore extends ChangeNotifier {
   void save() {
     LocalStorage.writeJson(_checkoutKey, {
       'restaurantId': restaurantId,
-      'mode': mode,
+      'mode': mode?.value,
       'contact': contact.toJson(),
       'pickup': pickup.toJson(),
       'delivery': delivery.toJson(),
-      'method': method,
+      'method': method?.value,
     });
     notifyListeners();
   }

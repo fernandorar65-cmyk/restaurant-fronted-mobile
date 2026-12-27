@@ -33,8 +33,8 @@ class _CheckoutResultViewState extends State<CheckoutResultView> {
   }
 
   String _headline(CheckoutReceipt receipt) => switch (receipt.mode) {
-        'pickup' => 'Te esperamos a las ${receipt.readyAt}',
-        'delivery' => 'Llega hacia las ${receipt.readyAt}',
+        FulfillmentMode.pickup => 'Te esperamos a las ${receipt.readyAt}',
+        FulfillmentMode.delivery => 'Llega hacia las ${receipt.readyAt}',
         _ => 'Estará listo hacia las ${receipt.readyAt}',
       };
 

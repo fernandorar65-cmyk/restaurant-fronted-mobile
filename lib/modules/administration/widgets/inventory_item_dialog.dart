@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/number.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../../restaurants/types.dart';
 import '../types.dart';
@@ -7,9 +8,6 @@ import 'admin_form.dart';
 import 'employee_dialog.dart' show DraftSaver;
 
 const List<String> _units = ['ud', 'kg', 'g', 'l', 'ml', 'botella', 'caja'];
-
-/// Muestra una cantidad sin decimales sobrantes ("2" y no "2.0").
-String formatQuantity(num value) => value == value.roundToDouble() ? '${value.round()}' : '$value';
 
 /// Lee un número escrito con coma o punto decimal.
 double? parseQuantity(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
@@ -56,8 +54,8 @@ class _InventoryItemDialogState extends State<InventoryItemDialog> {
   late String _restaurantId = widget.item?.restaurantId ?? widget.defaultRestaurantId ?? widget.restaurants.firstOrNull?.id ?? '';
   late final TextEditingController _name = TextEditingController(text: widget.item?.name ?? '');
   late final TextEditingController _unit = TextEditingController(text: widget.item?.unit ?? 'ud');
-  late final TextEditingController _stock = TextEditingController(text: formatQuantity(widget.item?.stock ?? 0));
-  late final TextEditingController _minStock = TextEditingController(text: formatQuantity(widget.item?.minStock ?? 0));
+  late final TextEditingController _stock = TextEditingController(text: formatPlainNumber(widget.item?.stock ?? 0));
+  late final TextEditingController _minStock = TextEditingController(text: formatPlainNumber(widget.item?.minStock ?? 0));
   late final TextEditingController _supplier = TextEditingController(text: widget.item?.supplier ?? '');
   late bool _isActive = widget.item?.isActive ?? true;
   String? _formError;

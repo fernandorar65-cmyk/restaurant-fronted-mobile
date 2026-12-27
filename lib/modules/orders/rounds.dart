@@ -64,10 +64,10 @@ Map<String, String> statusSinceMap(List<StatusHistoryEntry> history) {
 
 String historyStatusLabel(StatusHistoryEntry entry) {
   if (entry.entityType == 'attention') {
-    return attentionStatusLabel[entry.toStatus] ?? entry.toStatus;
+    return attentionStatusLabel[asEnumOrNull(AttentionStatus.values, entry.toStatus)] ?? entry.toStatus;
   }
 
-  return orderedProductStatusLabel[entry.toStatus] ?? entry.toStatus;
+  return orderedProductStatusLabel[asEnumOrNull(OrderedProductStatus.values, entry.toStatus)] ?? entry.toStatus;
 }
 
 /// Minutos sin confirmar a partir de los cuales un pedido entrante se marca como demorado.

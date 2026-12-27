@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/number.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../types.dart';
@@ -52,15 +53,12 @@ class MenuProductDialog extends StatefulWidget {
   @override
   State<MenuProductDialog> createState() => _MenuProductDialogState();
 }
-
-String _formatNumber(double value) => value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
-
 class _MenuProductDialogState extends State<MenuProductDialog> {
   MenuProduct? get _product => widget.product;
 
   late final TextEditingController _name = TextEditingController(text: _product?.name ?? '');
   late final TextEditingController _description = TextEditingController(text: _product?.description ?? '');
-  late final TextEditingController _price = TextEditingController(text: _formatNumber(_product?.price ?? 0));
+  late final TextEditingController _price = TextEditingController(text: formatPlainNumber(_product?.price ?? 0));
   late final TextEditingController _imageUrl = TextEditingController(text: _product?.imageUrl ?? '');
   late final TextEditingController _tags = TextEditingController(text: _product?.tags.join(', ') ?? '');
   late final TextEditingController _allergens = TextEditingController(text: _product?.allergens.join(', ') ?? '');

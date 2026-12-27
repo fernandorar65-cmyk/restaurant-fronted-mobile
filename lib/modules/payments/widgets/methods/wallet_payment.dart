@@ -6,15 +6,17 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/fixed_colors.dart';
 import '../../../../widgets/base/base_button.dart';
+import '../../types.dart';
 import '../checkout_ui.dart';
 
 /// Datos de ejemplo hasta tener la cuenta real del restaurante.
 const String _payeePhone = '987 654 321';
 
-const Map<String, ({String name, Color accent, String app})> _wallets = {
-  'yape': (name: 'Yape', accent: Color(0xFF742284), app: 'tu app Yape'),
-  'plin': (name: 'Plin', accent: Color(0xFF00A19B), app: 'la app de tu banco con Plin'),
+const Map<PaymentMethod, ({String name, Color accent, String app})> _wallets = {
+  PaymentMethod.yape: (name: 'Yape', accent: WalletBrandColors.yape, app: 'tu app Yape'),
+  PaymentMethod.plin: (name: 'Plin', accent: WalletBrandColors.plin, app: 'la app de tu banco con Plin'),
 };
 
 /// Pago con billetera móvil (Yape o Plin): QR, número de destino y código de operación. Solo visual.
@@ -29,8 +31,8 @@ class WalletPayment extends StatefulWidget {
     required this.onPay,
   });
 
-  /// 'yape' | 'plin'
-  final String wallet;
+  /// Solo [PaymentMethod.yape] o [PaymentMethod.plin].
+  final PaymentMethod wallet;
   final double amount;
   final String amountLabel;
   final String payeeName;
@@ -47,14 +49,14 @@ class _WalletPaymentState extends State<WalletPayment> {
   bool _copied = false;
   Timer? _copiedTimer;
 
-  ({String name, Color accent, String app}) get _info => _wallets[widget.wallet] ?? _wallets['yape']!;
+  ({String name, Color accent, String app}) get _info => _wallets[widget.wallet]!;
 
   String? get _error =>
       RegExp(r'^\d{6,10}$').hasMatch(_operationCode.text) ? null : 'Ingresa el código de operación (6 a 10 dígitos).';
 
   /// Lo que codifica el QR (la web lo genera con api.qrserver.com; aquí se dibuja en el teléfono).
   String get _qrPayload =>
-      '${widget.wallet}:${_payeePhone.replaceAll(' ', '')}?monto=${widget.amount.toStringAsFixed(2)}&nombre=${widget.payeeName}';
+      '${widget.wallet.value}:${_payeePhone.replaceAll(' ', '')}?monto=${widget.amount.toStringAsFixed(2)}&nombre=${widget.payeeName}';
 
   @override
   void initState() {

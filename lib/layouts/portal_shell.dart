@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/config/features.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
-import '../modules/auth/permissions.dart';
+import '../core/permissions.dart';
 import '../router/landing.dart';
 import '../router/routes.dart';
 import '../router/site_directory.dart';

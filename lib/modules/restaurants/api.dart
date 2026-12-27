@@ -18,14 +18,14 @@ RestaurantSite _toRestaurantSite(JsonMap data) {
   return RestaurantSite.fromJson({
     ...data,
     'status': status,
-    'statusLabel': restaurantStatusLabel[status] ?? status,
+    'statusLabel': restaurantStatusLabel[asEnumOrNull(RestaurantOperationalStatus.values, status)] ?? status,
     'currency': data['currencyCode'] ?? data['currency'],
     'lat': data['latitude'] ?? data['lat'],
     'lng': data['longitude'] ?? data['lng'],
   });
 }
 
-bool isRestaurantOpen(RestaurantSite site) => site.status == 'active';
+bool isRestaurantOpen(RestaurantSite site) => site.status == RestaurantOperationalStatus.active;
 
 Future<List<T>> _fetchDirectory<T>(String path, T Function(JsonMap) convert, {Map<String, String> query = const {}}) async {
   final records = <T>[];
@@ -72,7 +72,13 @@ RestaurantSite _storefrontSite(JsonMap data) {
   });
 }
 
-Future<List<RestaurantSite>> fetchPublicRestaurants() async {
+List<RestaurantSite>? _publicRestaurants;
+Future<List<RestaurantSite>>? _publicRestaurantsInflight;
+
+/// Sedes públicas ya cargadas en esta sesión. null = todavía no hay datos.
+List<RestaurantSite>? get cachedPublicRestaurants => _publicRestaurants;
+
+Future<List<RestaurantSite>> _loadPublicRestaurants() async {
   final sites = <RestaurantSite>[];
   var page = 1;
   int totalPages;
@@ -82,7 +88,27 @@ Future<List<RestaurantSite>> fetchPublicRestaurants() async {
     totalPages = asInt(asMap(data['meta'])['totalPages']);
     page++;
   } while (page <= totalPages);
+  _publicRestaurants = sites;
   return sites;
+}
+
+/// Carta de sedes del inicio. Reutiliza la carga en curso o el resultado ya obtenido.
+Future<List<RestaurantSite>> fetchPublicRestaurants({bool refresh = false}) {
+  if (!refresh && _publicRestaurants != null) {
+    return Future.value(_publicRestaurants);
+  }
+
+  if (!refresh && _publicRestaurantsInflight != null) {
+    return _publicRestaurantsInflight!;
+  }
+
+  final future = _loadPublicRestaurants();
+  _publicRestaurantsInflight = future;
+  return future.whenComplete(() {
+    if (identical(_publicRestaurantsInflight, future)) {
+      _publicRestaurantsInflight = null;
+    }
+  });
 }
 
 Future<RestaurantSite?> fetchRestaurantBySlug(String slug) =>
@@ -167,7 +193,7 @@ Future<RestaurantSite> createRestaurant(RestaurantDraft draft, {required String 
 Future<RestaurantSite> updateRestaurant(String id, RestaurantDraft draft) async =>
     _savedRestaurant(await http('/restaurants/$id', method: 'PATCH', body: {
       ...draft.toJson(),
-      'status': draft.status.toUpperCase(),
+      'status': draft.status.value.toUpperCase(),
     }));
 
 class OrganizationDraft {
@@ -200,7 +226,7 @@ bool _isLiveTable(Object? value) {
   return value['number'] is String &&
       value['seats'] is num &&
       value['occupiedSeats'] is num &&
-      tableFloorStatuses.contains(value['floorStatus']) &&
+      asEnumOrNull(TableFloorStatus.values, value['floorStatus']) != null &&
       value['guests'] is num &&
       value['tagLabel'] is String &&
       tableTagTones.contains(value['tagTone']) &&

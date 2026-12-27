@@ -6,43 +6,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time.dart';
 import '../../../stores/session_store.dart';
 import '../api.dart';
+import '../board_card.dart';
 import '../order_status_labels.dart';
 import '../rounds.dart';
 import '../types.dart';
-import 'service_ui.dart';
-
-/// Comanda del tablero: los productos de una misma ronda de una mesa que están en un estado.
-class BoardCard {
-  const BoardCard({
-    required this.key,
-    required this.attention,
-    required this.roundNumber,
-    required this.requestedAt,
-    required this.createdBy,
-    required this.status,
-    required this.products,
-  });
-
-  final String key;
-  final AttentionWithProducts attention;
-  final int roundNumber;
-  final String requestedAt;
-  final String? createdBy;
-  final OrderedProductStatus status;
-  final List<OrderedProduct> products;
-
-  int get units => products.fold<int>(0, (sum, product) => sum + product.quantity);
-}
-
-/// Pedido de avance de una comanda al siguiente estado.
-class AdvancePayload {
-  const AdvancePayload({required this.key, required this.tableNumber, required this.products, required this.to});
-
-  final String key;
-  final String tableNumber;
-  final List<OrderedProduct> products;
-  final OrderedProductStatus to;
-}
+import '../../../widgets/base/service_ui.dart';
 
 class _Column {
   const _Column(this.status, this.title, this.hint);
@@ -53,16 +21,16 @@ class _Column {
 }
 
 const List<_Column> _columns = [
-  _Column('sent', 'Nuevos', 'Por confirmar'),
-  _Column('preparing', 'En preparación', 'En cocina'),
-  _Column('ready', 'Listos', 'Para servir'),
-  _Column('delivered', 'Entregados', 'Mesas en curso'),
+  _Column(OrderedProductStatus.sent, 'Nuevos', 'Por confirmar'),
+  _Column(OrderedProductStatus.preparing, 'En preparación', 'En cocina'),
+  _Column(OrderedProductStatus.ready, 'Listos', 'Para servir'),
+  _Column(OrderedProductStatus.delivered, 'Entregados', 'Mesas en curso'),
 ];
 
 Color _columnColor(BuildContext context, OrderedProductStatus status) => switch (status) {
-  'sent' => context.colors.error,
-  'preparing' => context.colors.primary,
-  'ready' => context.colors.tertiary,
+  OrderedProductStatus.sent => context.colors.error,
+  OrderedProductStatus.preparing => context.colors.primary,
+  OrderedProductStatus.ready => context.colors.tertiary,
   _ => context.colors.success,
 };
 
@@ -74,7 +42,7 @@ List<BoardCard> buildBoardCards(List<AttentionWithProducts> attentions) => [
         for (final column in _columns)
           if (round.products.any((product) => product.status == column.status))
             BoardCard(
-              key: '${round.batchId}:${column.status}',
+              key: '${round.batchId}:${column.status.value}',
               attention: attention,
               roundNumber: index + 1,
               requestedAt: round.requestedAt,
@@ -86,8 +54,8 @@ List<BoardCard> buildBoardCards(List<AttentionWithProducts> attentions) => [
 
 /// Demora de una comanda según su columna.
 DelayLevel boardCardDelay(BoardCard card, int now) {
-  if (card.status == 'delivered') return 'ok';
-  final limit = card.status == 'preparing' ? kitchenDelayMinutes : incomingDelayMinutes;
+  if (card.status == OrderedProductStatus.delivered) return 'ok';
+  final limit = card.status == OrderedProductStatus.preparing ? kitchenDelayMinutes : incomingDelayMinutes;
   return delayLevel(minutesSince(card.requestedAt, now), limit);
 }
 
@@ -118,7 +86,7 @@ class OrdersBoard extends StatefulWidget {
 }
 
 class _OrdersBoardState extends State<OrdersBoard> {
-  OrderedProductStatus _selected = 'sent';
+  OrderedProductStatus _selected = OrderedProductStatus.sent;
 
   bool _canAdvance(SessionStore session, BoardCard card) {
     final permission = orderedProductStepPermission[card.status];
@@ -142,7 +110,7 @@ class _OrdersBoardState extends State<OrdersBoard> {
       for (final column in _columns)
         column.status: cards.where((card) => card.status == column.status).toList()
           // Activas: la más antigua primero (atender en orden). Entregados: la más reciente primero.
-          ..sort((a, b) => column.status == 'delivered' ? b.requestedAt.compareTo(a.requestedAt) : a.requestedAt.compareTo(b.requestedAt)),
+          ..sort((a, b) => column.status == OrderedProductStatus.delivered ? b.requestedAt.compareTo(a.requestedAt) : a.requestedAt.compareTo(b.requestedAt)),
     };
     final column = _columns.firstWhere((item) => item.status == _selected);
     final items = byColumn[_selected]!;

@@ -9,7 +9,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/feedback/confirm.dart';
-import '../../auth/permissions.dart';
+import '../../../core/permissions.dart';
 import '../api.dart';
 import '../types.dart';
 import '../widgets/admin_form.dart';

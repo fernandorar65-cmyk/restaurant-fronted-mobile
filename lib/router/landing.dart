@@ -1,5 +1,5 @@
 import '../core/config/features.dart';
-import '../modules/auth/permissions.dart';
+import '../core/permissions.dart';
 import '../modules/auth/types.dart';
 import 'routes.dart';
 import 'site_directory.dart';

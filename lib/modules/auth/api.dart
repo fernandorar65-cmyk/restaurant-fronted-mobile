@@ -4,7 +4,7 @@ import '../../core/config/restaurant_defaults.dart';
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
 import '../restaurants/api.dart';
-import 'permissions.dart';
+import '../../core/permissions.dart';
 import 'types.dart';
 
 class _RoleAccess {

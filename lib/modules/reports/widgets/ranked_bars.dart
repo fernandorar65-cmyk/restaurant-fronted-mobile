@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/number.dart';
 import '../metrics.dart';
 
 /// Ranking en barras horizontales de un solo tono (equivale a RankedBars.vue).
@@ -18,7 +19,7 @@ class RankedBars extends StatelessWidget {
 
   String _label(num value) {
     if (format != null) return format!(value);
-    final text = value == value.roundToDouble() ? '${value.round()}' : '$value';
+    final text = formatPlainNumber(value);
     return unit != null ? '$text $unit' : text;
   }
 

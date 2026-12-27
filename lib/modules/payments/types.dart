@@ -1,10 +1,32 @@
 import '../../core/utils/json.dart';
 
-/// 'cash' | 'card' | 'transfer' | 'yape' | 'plin' | 'other'
-typedef PaymentMethod = String;
+enum PaymentMethod with JsonEnum {
+  cash('cash'),
+  card('card'),
+  yape('yape'),
+  plin('plin'),
+  transfer('transfer'),
+  other('other');
 
-/// 'pending' | 'processing' | 'paid' | 'failed' | 'cancelled' | 'refunded'
-typedef PaymentStatus = String;
+  const PaymentMethod(this.value);
+
+  @override
+  final String value;
+}
+
+enum PaymentStatus with JsonEnum {
+  pending('pending'),
+  processing('processing'),
+  paid('paid'),
+  failed('failed'),
+  cancelled('cancelled'),
+  refunded('refunded');
+
+  const PaymentStatus(this.value);
+
+  @override
+  final String value;
+}
 
 /// Parte del pago aplicada a un producto concreto (permite pagar productos específicos o una fracción).
 class PaymentAllocation {
@@ -63,8 +85,8 @@ class Payment {
       orderedProductIds: allocations.map((item) => item.orderedProductId).toList(),
       allocations: allocations,
       amount: asDouble(json['amount']),
-      method: asString(json['method'], 'other'),
-      status: asString(json['status'], 'pending'),
+      method: asEnumOrNull(PaymentMethod.values, json['method']) ?? PaymentMethod.other,
+      status: asEnumOrNull(PaymentStatus.values, json['status']) ?? PaymentStatus.pending,
       payerName: asStringOrNull(json['payerName']),
       processedByEmployeeName: asStringOrNull(json['processedByEmployeeName']),
       externalReference: asStringOrNull(json['externalReference']),
@@ -79,8 +101,8 @@ class Payment {
         'orderedProductIds': orderedProductIds,
         'allocations': allocations.map((item) => item.toJson()).toList(),
         'amount': amount,
-        'method': method,
-        'status': status,
+        'method': method.value,
+        'status': status.value,
         'payerName': payerName,
         'processedByEmployeeName': processedByEmployeeName,
         'externalReference': externalReference,
@@ -145,8 +167,8 @@ class CreatePaymentPayload {
         attentionId: asId(json['attentionId']),
         allocations: asMapList(json['allocations']).map(PaymentAllocation.fromJson).toList(),
         amount: asDouble(json['amount']),
-        method: asString(json['method'], 'other'),
-        status: asString(json['status'], 'pending'),
+        method: asEnumOrNull(PaymentMethod.values, json['method']) ?? PaymentMethod.other,
+        status: asEnumOrNull(PaymentStatus.values, json['status']) ?? PaymentStatus.pending,
         payerName: asStringOrNull(json['payerName']),
         processedByEmployeeName: asStringOrNull(json['processedByEmployeeName']),
         externalReference: asStringOrNull(json['externalReference']),
@@ -157,8 +179,8 @@ class CreatePaymentPayload {
         'attentionId': attentionId,
         'allocations': allocations.map((item) => item.toJson()).toList(),
         'amount': amount,
-        'method': method,
-        'status': status,
+        'method': method.value,
+        'status': status.value,
         'payerName': payerName,
         'processedByEmployeeName': processedByEmployeeName,
         'externalReference': externalReference,

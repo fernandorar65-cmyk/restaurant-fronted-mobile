@@ -1,7 +1,21 @@
 import '../../core/utils/json.dart';
 
-/// 'open' | 'account-requested' | 'closed' | 'cancelled'
-typedef AttentionStatus = String;
+enum AttentionStatus with JsonEnum {
+  open('open', apiValue: 'OPEN'),
+  accountRequested('account-requested', apiValue: 'BILL_REQUESTED'),
+  closed('closed', apiValue: 'CLOSED'),
+  cancelled('cancelled', apiValue: 'CANCELLED');
+
+  const AttentionStatus(this.value, {required this.apiValue});
+
+  @override
+  final String value;
+
+  /// Valor del API NestJS.
+  final String apiValue;
+
+  static AttentionStatus? fromApi(Object? raw) => values.where((item) => item.apiValue == raw).firstOrNull;
+}
 
 class Attention {
   const Attention({
@@ -14,6 +28,7 @@ class Attention {
     this.guestName,
     this.customerId,
     this.cancellationReason,
+    this.attentionNumber,
   });
 
   final String id;
@@ -28,28 +43,33 @@ class Attention {
   final String? customerId;
   final String? cancellationReason;
 
+  /// Código corto de la atención (`A-7KX2QF`). Null en el modelo anterior.
+  final String? attentionNumber;
+
   factory Attention.fromJson(JsonMap json) => Attention(
     id: asId(json['id']),
     restaurantId: asId(json['restaurantId']),
     tableNumber: asString(json['tableNumber']),
-    status: asString(json['status'], 'open'),
+    status: asEnumOrNull(AttentionStatus.values, json['status']) ?? AttentionStatus.open,
     openedAt: asString(json['openedAt']),
     closedAt: asStringOrNull(json['closedAt']),
     guestName: asStringOrNull(json['guestName']),
     customerId: json['customerId'] is String ? json['customerId'] as String : null,
     cancellationReason: json['cancellationReason'] is String ? json['cancellationReason'] as String : null,
+    attentionNumber: asStringOrNull(json['attentionNumber']),
   );
 
   JsonMap toJson() => {
     'id': id,
     'restaurantId': restaurantId,
     'tableNumber': tableNumber,
-    'status': status,
+    'status': status.value,
     'openedAt': openedAt,
     'closedAt': closedAt,
     'guestName': guestName,
     'customerId': customerId,
     'cancellationReason': cancellationReason,
+    'attentionNumber': attentionNumber,
   };
 
   Attention copyWith({
@@ -62,6 +82,7 @@ class Attention {
     String? guestName,
     String? customerId,
     String? cancellationReason,
+    String? attentionNumber,
   }) => Attention(
     id: id ?? this.id,
     restaurantId: restaurantId ?? this.restaurantId,
@@ -72,11 +93,23 @@ class Attention {
     guestName: guestName ?? this.guestName,
     customerId: customerId ?? this.customerId,
     cancellationReason: cancellationReason ?? this.cancellationReason,
+    attentionNumber: attentionNumber ?? this.attentionNumber,
   );
 }
 
-/// 'sent' | 'preparing' | 'ready' | 'delivered' | 'rejected' | 'cancelled'
-typedef OrderedProductStatus = String;
+enum OrderedProductStatus with JsonEnum {
+  sent('sent'),
+  preparing('preparing'),
+  ready('ready'),
+  delivered('delivered'),
+  rejected('rejected'),
+  cancelled('cancelled');
+
+  const OrderedProductStatus(this.value);
+
+  @override
+  final String value;
+}
 
 class OrderedProduct {
   const OrderedProduct({
@@ -131,7 +164,7 @@ class OrderedProduct {
       quantity: asInt(json['quantity']),
       subtotal: asDouble(json['subtotal']),
       notes: asString(json['notes']),
-      status: asString(json['status'], 'sent'),
+      status: asEnumOrNull(OrderedProductStatus.values, json['status']) ?? OrderedProductStatus.sent,
       rejectionReason: asStringOrNull(json['rejectionReason']),
       requestedAt: requestedAt,
       batchId: json['batchId'] is String ? json['batchId'] as String : 'batch-$attentionId-$requestedAt',
@@ -150,7 +183,7 @@ class OrderedProduct {
     'quantity': quantity,
     'subtotal': subtotal,
     'notes': notes,
-    'status': status,
+    'status': status.value,
     'rejectionReason': rejectionReason,
     'requestedAt': requestedAt,
     'batchId': batchId,
@@ -247,6 +280,7 @@ class AttentionWithProducts extends Attention {
     super.guestName,
     super.customerId,
     super.cancellationReason,
+    super.attentionNumber,
     required this.products,
   });
 
@@ -262,6 +296,7 @@ class AttentionWithProducts extends Attention {
     guestName: attention.guestName,
     customerId: attention.customerId,
     cancellationReason: attention.cancellationReason,
+    attentionNumber: attention.attentionNumber,
     products: products,
   );
 

@@ -1,5 +1,6 @@
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
+import '../../core/utils/number.dart';
 import '../../core/utils/string.dart';
 import '../../core/utils/time.dart';
 import '../administration/api.dart' show inventoryStatusFor;
@@ -85,15 +86,12 @@ String _today() {
   return '${date.year}-${_pad(date.month)}-${_pad(date.day)}';
 }
 
-/// Muestra una cantidad sin decimales sobrantes ("2" y no "2.0"), como en JS.
-String _formatQuantity(num value) => value == value.roundToDouble() ? '${value.round()}' : '$value';
-
 /// Registra un movimiento: actualiza el stock del insumo, guarda el movimiento y, si es una
 /// compra marcada como gasto, crea el gasto en Cuentas → Gastos.
 /// Backend: POST /supplies/:id/movements (una sola transacción).
 Future<({Supply item, StockMovement movement})> registerMovement(Supply item, MovementDraft draft, String? createdBy) async {
   final nextStock = stockAfter(item.stock, draft.type, draft.quantity);
-  if (nextStock < 0) throw HttpError('No hay stock suficiente: quedan ${_formatQuantity(item.stock)} ${item.unit}.', 400);
+  if (nextStock < 0) throw HttpError('No hay stock suficiente: quedan ${formatPlainNumber(item.stock)} ${item.unit}.', 400);
 
   final isPurchase = draft.type == 'purchase';
   final draftUnitCost = draft.unitCost;
@@ -112,7 +110,7 @@ Future<({Supply item, StockMovement movement})> registerMovement(Supply item, Mo
         ExpenseDraft(
           category: category.id,
           kind: 'variable',
-          description: '${item.name} (${_formatQuantity(draft.quantity)} ${item.unit})',
+          description: '${item.name} (${formatPlainNumber(draft.quantity)} ${item.unit})',
           amount: unitCost * draft.quantity,
           date: _today(),
           supplier: supplier.isNotEmpty ? supplier : (item.supplier.isNotEmpty ? item.supplier : null),

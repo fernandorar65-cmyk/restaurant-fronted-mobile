@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../types.dart';
 
 /// Punto del mapa (lat/lng).
@@ -250,7 +251,7 @@ class _RestaurantPin extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   border: selected ? null : Border.all(color: c.outlineVariant),
                   boxShadow: [
-                    const BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2)),
+                    ...AppShadows.mapMarker,
                     if (selected) BoxShadow(color: c.deep.withValues(alpha: 0.25), spreadRadius: 4),
                   ],
                 ),
@@ -324,7 +325,7 @@ class _UserDotState extends State<_UserDot> with SingleTickerProviderStateMixin 
                   color: c.primary,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4)],
+                  boxShadow: AppShadows.mapDot,
                 ),
               ),
             ],
@@ -335,7 +336,7 @@ class _UserDotState extends State<_UserDot> with SingleTickerProviderStateMixin 
           decoration: BoxDecoration(
             color: c.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(999),
-            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
+            boxShadow: AppShadows.mapLabel,
           ),
           child: Text('Tú estás aquí', style: AppFonts.label(fontSize: 10, color: c.onSurface)),
         ),

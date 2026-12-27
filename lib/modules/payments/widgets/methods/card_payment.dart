@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_dimens.dart';
+import '../../../../core/theme/fixed_colors.dart';
 import '../../../../widgets/base/base_button.dart';
 import '../checkout_ui.dart';
 
@@ -248,21 +250,21 @@ class _CardPaymentState extends State<CardPayment> {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF1E3A8A), Color(0xFF1E40AF), Color(0xFF0F172A)],
+                    colors: BankCardColors.background,
                   ),
-                  boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 8))],
+                  boxShadow: AppShadows.bankCard,
                 ),
                 child: Stack(
                   children: [
                     Positioned(
                       top: -40,
                       right: -40,
-                      child: Container(width: 160, height: 160, decoration: const BoxDecoration(color: Color(0x1AFFFFFF), shape: BoxShape.circle)),
+                      child: Container(width: 160, height: 160, decoration: const BoxDecoration(color: BankCardColors.circleTop, shape: BoxShape.circle)),
                     ),
                     Positioned(
                       bottom: -64,
                       left: -40,
-                      child: Container(width: 192, height: 192, decoration: const BoxDecoration(color: Color(0x0DFFFFFF), shape: BoxShape.circle)),
+                      child: Container(width: 192, height: 192, decoration: const BoxDecoration(color: BankCardColors.circleBottom, shape: BoxShape.circle)),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(20),
@@ -278,11 +280,11 @@ class _CardPaymentState extends State<CardPayment> {
                                 height: 32,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(6),
-                                  gradient: const LinearGradient(colors: [Color(0xFFFDE68A), Color(0xFFFBBF24)]),
+                                  gradient: const LinearGradient(colors: BankCardColors.chip),
                                 ),
                               ),
                               const Spacer(),
-                              Text(_brand ?? 'Tarjeta', style: AppFonts.label(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                              Text(_brand ?? 'Tarjeta', style: AppFonts.label(fontSize: 14, fontWeight: FontWeight.w700, color: BankCardColors.text)),
                             ],
                           ),
                           FittedBox(
@@ -290,7 +292,7 @@ class _CardPaymentState extends State<CardPayment> {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               _previewNumber,
-                              style: const TextStyle(fontFamily: 'monospace', fontSize: 20, letterSpacing: 2.4, color: Colors.white),
+                              style: const TextStyle(fontFamily: 'monospace', fontSize: 20, letterSpacing: 2.4, color: BankCardColors.text),
                             ),
                           ),
                           Row(
@@ -300,12 +302,12 @@ class _CardPaymentState extends State<CardPayment> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('TITULAR', style: TextStyle(fontSize: 12, color: Color(0x99FFFFFF))),
+                                    const Text('TITULAR', style: TextStyle(fontSize: 12, color: BankCardColors.caption)),
                                     Text(
                                       (holder.isEmpty ? 'Nombre apellido' : holder).toUpperCase(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: Colors.white),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: BankCardColors.text),
                                     ),
                                   ],
                                 ),
@@ -314,10 +316,10 @@ class _CardPaymentState extends State<CardPayment> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  const Text('VENCE', style: TextStyle(fontSize: 12, color: Color(0x99FFFFFF))),
+                                  const Text('VENCE', style: TextStyle(fontSize: 12, color: BankCardColors.caption)),
                                   Text(
                                     _expiry.text.isEmpty ? 'MM/AA' : _expiry.text,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: BankCardColors.text),
                                   ),
                                 ],
                               ),

@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/http/auth_tokens.dart';
 import '../core/storage/local_storage.dart';
 import '../core/utils/json.dart';
 import '../modules/auth/api.dart';
-import '../modules/auth/permissions.dart';
+import '../core/permissions.dart';
 import '../modules/auth/storage.dart';
 import '../modules/auth/types.dart';
 

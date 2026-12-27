@@ -16,8 +16,16 @@ class RestaurantSummary {
 /// 'fine-dining' | 'bistro' | 'lab'
 typedef RestaurantCategory = String;
 
-/// 'active' | 'inactive' | 'suspended'
-typedef RestaurantOperationalStatus = String;
+enum RestaurantOperationalStatus with JsonEnum {
+  active('active'),
+  inactive('inactive'),
+  suspended('suspended');
+
+  const RestaurantOperationalStatus(this.value);
+
+  @override
+  final String value;
+}
 
 /// 'amber' | 'emerald' | 'wine' | 'blue'
 typedef RestaurantBadgeTone = String;
@@ -225,7 +233,7 @@ class RestaurantSite {
       category: asString(json['category']),
       categoryLabel: asString(json['categoryLabel']),
       cuisine: asString(json['cuisine']),
-      status: asString(json['status']),
+      status: asEnumOrNull(RestaurantOperationalStatus.values, json['status']) ?? RestaurantOperationalStatus.inactive,
       statusLabel: asString(json['statusLabel']),
       badgeLabel: asString(json['badgeLabel']),
       badgeTone: asString(json['badgeTone']),
@@ -251,7 +259,7 @@ class RestaurantSite {
         'category': category,
         'categoryLabel': categoryLabel,
         'cuisine': cuisine,
-        'status': status,
+        'status': status.value,
         'statusLabel': statusLabel,
         'badgeLabel': badgeLabel,
         'badgeTone': badgeTone,
@@ -318,12 +326,29 @@ class RestaurantSite {
 /// 'critical' | 'neutral' | 'alert'
 typedef TableTagTone = String;
 
-/// 'occupied' | 'available' | 'reserved' | 'cleaning'
-typedef TableFloorStatus = String;
+enum TableFloorStatus with JsonEnum {
+  occupied('occupied'),
+  available('available'),
+  reserved('reserved'),
+  cleaning('cleaning');
+
+  const TableFloorStatus(this.value);
+
+  @override
+  final String value;
+}
 
 /// Estado operativo de la mesa: solo una mesa `active` puede abrir una atención.
-/// 'active' | 'inactive' | 'maintenance'
-typedef TableStatus = String;
+enum TableStatus with JsonEnum {
+  active('active'),
+  inactive('inactive'),
+  maintenance('maintenance');
+
+  const TableStatus(this.value);
+
+  @override
+  final String value;
+}
 
 /// 'kitchen' | 'floor' | 'support'
 typedef StaffArea = String;
@@ -392,16 +417,15 @@ class LiveTable {
   factory LiveTable.fromJson(JsonMap json) {
     final number = asString(json['number']);
     final code = asString(json['code']);
-    final status = json['status'];
 
     return LiveTable(
       number: number,
       floorId: asString(json['floorId']),
       code: code.isNotEmpty ? code : 'M-$number',
-      status: tableStatuses.contains(status) ? status as String : 'active',
+      status: asEnumOrNull(TableStatus.values, json['status']) ?? TableStatus.active,
       seats: asInt(json['seats']),
       occupiedSeats: asInt(json['occupiedSeats']),
-      floorStatus: asString(json['floorStatus']),
+      floorStatus: asEnumOrNull(TableFloorStatus.values, json['floorStatus']) ?? TableFloorStatus.available,
       guests: asInt(json['guests']),
       tagLabel: asString(json['tagLabel']),
       tagTone: asString(json['tagTone']),
@@ -420,10 +444,10 @@ class LiveTable {
         'number': number,
         'floorId': floorId,
         'code': code,
-        'status': status,
+        'status': status.value,
         'seats': seats,
         'occupiedSeats': occupiedSeats,
-        'floorStatus': floorStatus,
+        'floorStatus': floorStatus.value,
         'guests': guests,
         'tagLabel': tagLabel,
         'tagTone': tagTone,
@@ -480,8 +504,6 @@ class LiveTable {
 }
 
 /// Valores válidos de los estados de mesa y personal (para validar el JSON).
-const List<TableFloorStatus> tableFloorStatuses = ['occupied', 'available', 'reserved', 'cleaning'];
-const List<TableStatus> tableStatuses = ['active', 'inactive', 'maintenance'];
 const List<TableTagTone> tableTagTones = ['critical', 'neutral', 'alert'];
 const List<StaffArea> staffAreas = ['kitchen', 'floor', 'support'];
 const List<StaffShiftStatus> staffShiftStatuses = ['on-shift', 'break', 'absent'];

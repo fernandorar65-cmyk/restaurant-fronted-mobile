@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/base/base_dialog.dart';
-import '../../auth/permissions.dart';
+import '../../../core/permissions.dart';
 import '../types.dart';
 import 'admin_form.dart';
 import 'employee_dialog.dart' show DraftSaver;

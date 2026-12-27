@@ -1,33 +1,17 @@
+import '../../core/errors/app_errors.dart';
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
 import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
 import '../menus/api.dart';
-import '../payments/account.dart';
+import '../menus/types.dart';
+import '../payments/types.dart';
+import '../restaurants/types.dart';
+import 'account.dart';
 import '../payments/api.dart';
 import '../restaurants/api.dart';
 import 'order_status_labels.dart';
 import 'types.dart';
-
-/// Un estado cambió en el servidor desde que se cargó la pantalla (otro empleado se adelantó).
-class ConflictError implements Exception {
-  ConflictError(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// Regla de negocio incumplida (mesa en mantenimiento, atención cerrada, etc.).
-class BusinessRuleError implements Exception {
-  BusinessRuleError(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
 
 /// Error genérico del API (equivale a `throw new Error(...)` en la web).
 class OrdersApiError implements Exception {
@@ -39,20 +23,6 @@ class OrdersApiError implements Exception {
   String toString() => message;
 }
 
-String errorMessage(Object? error, String fallback) {
-  if (error is ConflictError) return error.message;
-  if (error is BusinessRuleError) return error.message;
-
-  if (error is HttpError) {
-    // status 0 = sin conexión (en la web llega como TypeError de fetch).
-    return error.status == 0 ? 'Sin conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.' : error.message;
-  }
-
-  return fallback;
-}
-
-const List<AttentionStatus> _attentionStatuses = ['open', 'account-requested', 'closed', 'cancelled'];
-const List<OrderedProductStatus> _productStatuses = ['sent', 'preparing', 'ready', 'delivered', 'rejected', 'cancelled'];
 
 /// Como `Promise.all` con dos promesas: a diferencia de `(a, b).wait`, relanza el error original
 /// (así `errorMessage` sigue reconociendo HttpError / BusinessRuleError).
@@ -73,7 +43,7 @@ bool _isAttention(Object? value) {
   return _isIdLike(value['id']) &&
       _isIdLike(value['restaurantId']) &&
       value['tableNumber'] is String &&
-      _attentionStatuses.contains(value['status']) &&
+      asEnumOrNull(AttentionStatus.values, value['status']) != null &&
       value['openedAt'] is String &&
       _isNullableString(value['closedAt']) &&
       _isNullableString(value['guestName']);
@@ -95,7 +65,7 @@ bool _isOrderedProduct(Object? value) {
       value['quantity'] is num &&
       value['subtotal'] is num &&
       value['notes'] is String &&
-      _productStatuses.contains(value['status']) &&
+      asEnumOrNull(OrderedProductStatus.values, value['status']) != null &&
       _isNullableString(value['rejectionReason']) &&
       value['requestedAt'] is String;
 }
@@ -150,7 +120,7 @@ Future<Attention?> fetchAttentionById(String id) async {
   }
 }
 
-bool isAttentionActive(Attention attention) => attention.status == 'open' || attention.status == 'account-requested';
+bool isAttentionActive(Attention attention) => attention.status == AttentionStatus.open || attention.status == AttentionStatus.accountRequested;
 
 Future<Attention?> fetchOpenAttentionForTable(String restaurantId, String tableNumber) async {
   final attentions = await fetchAttentionsBySite(restaurantId);
@@ -173,7 +143,7 @@ Future<Attention> _createAttention(
     body: {
       'restaurantId': restaurantId,
       'tableNumber': tableNumber,
-      'status': 'open',
+      'status': AttentionStatus.open.value,
       'openedAt': nowIso(),
       'closedAt': null,
       'guestName': guestName,
@@ -187,7 +157,7 @@ Future<Attention> _createAttention(
   }
 
   final created = _toAttention(payload);
-  await _postStatusHistory('attention', created.id, null, 'open', userName, null);
+  await _postStatusHistory('attention', created.id, null, AttentionStatus.open.value, userName, null);
   return created;
 }
 
@@ -211,11 +181,11 @@ Future<void> assertTableCanOpen(String restaurantId, String tableNumber) async {
     throw BusinessRuleError('La mesa $tableNumber no existe en esta sede.');
   }
 
-  if (table.status == 'maintenance') {
+  if (table.status == TableStatus.maintenance) {
     throw BusinessRuleError('La mesa $tableNumber está en mantenimiento.');
   }
 
-  if (table.status == 'inactive') {
+  if (table.status == TableStatus.inactive) {
     throw BusinessRuleError('La mesa $tableNumber está inactiva.');
   }
 }
@@ -238,7 +208,7 @@ Future<Attention> openOrReuseAttention(String restaurantId, String tableNumber, 
     await http(
       '/attentions/${created.id}',
       method: 'PATCH',
-      body: {'status': 'cancelled', 'closedAt': nowIso(), 'cancellationReason': 'Atención duplicada'},
+      body: {'status': AttentionStatus.cancelled.value, 'closedAt': nowIso(), 'cancellationReason': 'Atención duplicada'},
     );
     return winner;
   }
@@ -270,16 +240,16 @@ Future<Attention> _fetchFreshAttention(Attention attention) async {
 Future<Attention> requestAccount(Attention attention) async {
   final fresh = await _fetchFreshAttention(attention);
 
-  if (fresh.status == 'account-requested') {
+  if (fresh.status == AttentionStatus.accountRequested) {
     return fresh;
   }
 
-  if (fresh.status != 'open') {
+  if (fresh.status != AttentionStatus.open) {
     throw BusinessRuleError('Esta atención ya fue cerrada.');
   }
 
-  final updated = await _patchAttention(fresh.id, {'status': 'account-requested'});
-  await _postStatusHistory('attention', fresh.id, fresh.status, 'account-requested', null, null);
+  final updated = await _patchAttention(fresh.id, {'status': AttentionStatus.accountRequested.value});
+  await _postStatusHistory('attention', fresh.id, fresh.status.value, AttentionStatus.accountRequested.value, null, null);
   return updated;
 }
 
@@ -287,12 +257,12 @@ Future<Attention> requestAccount(Attention attention) async {
 Future<Attention> reopenAttention(Attention attention, String? userName) async {
   final fresh = await _fetchFreshAttention(attention);
 
-  if (fresh.status != 'account-requested') {
+  if (fresh.status != AttentionStatus.accountRequested) {
     return fresh;
   }
 
-  final updated = await _patchAttention(fresh.id, {'status': 'open'});
-  await _postStatusHistory('attention', fresh.id, fresh.status, 'open', userName, 'Nuevo pedido tras solicitar la cuenta');
+  final updated = await _patchAttention(fresh.id, {'status': AttentionStatus.open.value});
+  await _postStatusHistory('attention', fresh.id, fresh.status.value, AttentionStatus.open.value, userName, 'Nuevo pedido tras solicitar la cuenta');
   return updated;
 }
 
@@ -300,7 +270,7 @@ Future<Attention> reopenAttention(Attention attention, String? userName) async {
 Future<Attention> closeAttention(Attention attention, String? userName) async {
   final fresh = await _fetchFreshAttention(attention);
 
-  if (fresh.status == 'closed') {
+  if (fresh.status == AttentionStatus.closed) {
     return fresh;
   }
 
@@ -314,8 +284,8 @@ Future<Attention> closeAttention(Attention attention, String? userName) async {
     throw BusinessRuleError('No se puede cerrar una cuenta con saldo pendiente.');
   }
 
-  final updated = await _patchAttention(fresh.id, {'status': 'closed', 'closedAt': nowIso()});
-  await _postStatusHistory('attention', fresh.id, fresh.status, 'closed', userName, null);
+  final updated = await _patchAttention(fresh.id, {'status': AttentionStatus.closed.value, 'closedAt': nowIso()});
+  await _postStatusHistory('attention', fresh.id, fresh.status.value, AttentionStatus.closed.value, userName, null);
   return updated;
 }
 
@@ -333,18 +303,18 @@ Future<Attention> cancelAttention(Attention attention, String? userName, String 
 
   final payments = await fetchPaymentsByAttention(fresh.id);
 
-  if (payments.any((payment) => payment.status == 'paid')) {
+  if (payments.any((payment) => payment.status == PaymentStatus.paid)) {
     throw BusinessRuleError('No se puede cancelar una atención con pagos registrados. Reembolsa primero los pagos.');
   }
 
   final products = await fetchOrderedProductsByAttention(fresh.id);
 
-  for (final product in products.where((item) => isBillableProduct(item.status) && item.status != 'delivered')) {
-    await updateOrderedProductStatus(product, 'cancelled', userName, reason);
+  for (final product in products.where((item) => isBillableProduct(item.status) && item.status != OrderedProductStatus.delivered)) {
+    await updateOrderedProductStatus(product, OrderedProductStatus.cancelled, userName, reason);
   }
 
-  final updated = await _patchAttention(fresh.id, {'status': 'cancelled', 'closedAt': nowIso(), 'cancellationReason': reason.trim()});
-  await _postStatusHistory('attention', fresh.id, fresh.status, 'cancelled', userName, reason.trim());
+  final updated = await _patchAttention(fresh.id, {'status': AttentionStatus.cancelled.value, 'closedAt': nowIso(), 'cancellationReason': reason.trim()});
+  await _postStatusHistory('attention', fresh.id, fresh.status.value, AttentionStatus.cancelled.value, userName, reason.trim());
   return updated;
 }
 
@@ -410,16 +380,12 @@ class OrderItemCheck {
   final double unitPrice;
 }
 
-/// Revisa el carrito contra la carta vigente antes de enviarlo: productos que ya
-/// no existen, se desactivaron, se agotaron o cambiaron de precio.
-Future<List<CartIssue>> validateOrderItems(
-  String restaurantId,
-  List<OrderItemCheck> items, {
-  bool publicMenu = false,
-}) async {
-  final products = publicMenu
-      ? (await fetchPublicMenu(restaurantId)).products
-      : await fetchMenuProducts(restaurantId);
+/// Revisa los productos contra la carta vigente de la sede antes de enviarlos.
+Future<List<CartIssue>> validateOrderItems(String restaurantId, List<OrderItemCheck> items) async =>
+    findCartIssues(await fetchMenuProducts(restaurantId), items);
+
+/// Productos que ya no existen, se desactivaron, se agotaron o cambiaron de precio.
+List<CartIssue> findCartIssues(List<MenuProduct> products, List<OrderItemCheck> items) {
   final issues = <CartIssue>[];
 
   for (final item in items) {
@@ -466,7 +432,7 @@ Future<List<OrderedProduct>> addOrderedProducts(Attention attention, List<NewOrd
   final created = <OrderedProduct>[...alreadySent];
   final requestedAt = alreadySent.isNotEmpty ? alreadySent.first.requestedAt : nowIso();
   // Un pedido cargado por el personal ya está validado con el comensal: entra directo a cocina.
-  final OrderedProductStatus initialStatus = options.createdBy != null && options.createdBy!.isNotEmpty ? 'preparing' : 'sent';
+  final OrderedProductStatus initialStatus = options.createdBy != null && options.createdBy!.isNotEmpty ? OrderedProductStatus.preparing : OrderedProductStatus.sent;
 
   for (final item in items) {
     if (alreadySent.any((product) => product.productId == item.productId)) {
@@ -496,7 +462,7 @@ Future<List<OrderedProduct>> addOrderedProducts(Attention attention, List<NewOrd
         'quantity': item.quantity,
         'subtotal': roundMoney(product.price * item.quantity),
         'notes': item.notes,
-        'status': initialStatus,
+        'status': initialStatus.value,
         'rejectionReason': null,
         'requestedAt': requestedAt,
         'batchId': options.batchId,
@@ -510,11 +476,11 @@ Future<List<OrderedProduct>> addOrderedProducts(Attention attention, List<NewOrd
     }
 
     final createdProduct = _toOrderedProduct(payload);
-    await _postStatusHistory('orderedProduct', createdProduct.id, null, initialStatus, options.createdBy, null);
+    await _postStatusHistory('orderedProduct', createdProduct.id, null, initialStatus.value, options.createdBy, null);
     created.add(createdProduct);
   }
 
-  if (fresh.status == 'account-requested') {
+  if (fresh.status == AttentionStatus.accountRequested) {
     await reopenAttention(fresh, options.createdBy);
   }
 
@@ -535,7 +501,7 @@ Future<OrderedProduct> updateOrderedProductStatus(
     throw BusinessRuleError('El producto ya no existe.');
   }
 
-  if ((current as Map)['status'] != product.status) {
+  if (_toOrderedProduct(current).status != product.status) {
     throw ConflictError('"${product.name}" ya cambió de estado (ahora está en otro paso). Se actualizó la pantalla.');
   }
 
@@ -543,7 +509,7 @@ Future<OrderedProduct> updateOrderedProductStatus(
     throw BusinessRuleError('Ese cambio de estado no está permitido.');
   }
 
-  final needsReason = toStatus == 'rejected' || toStatus == 'cancelled';
+  final needsReason = toStatus == OrderedProductStatus.rejected || toStatus == OrderedProductStatus.cancelled;
 
   if (needsReason && (reason == null || reason.trim().isEmpty)) {
     throw BusinessRuleError('Indica el motivo.');
@@ -552,14 +518,14 @@ Future<OrderedProduct> updateOrderedProductStatus(
   final payload = await http(
     '/orderedProducts/${product.id}',
     method: 'PATCH',
-    body: {'status': toStatus, 'rejectionReason': needsReason ? reason?.trim() : null},
+    body: {'status': toStatus.value, 'rejectionReason': needsReason ? reason?.trim() : null},
   );
 
   if (!_isOrderedProduct(payload)) {
     throw OrdersApiError('No se pudo actualizar el estado del producto.');
   }
 
-  await _postStatusHistory('orderedProduct', product.id, product.status, toStatus, userName, reason);
+  await _postStatusHistory('orderedProduct', product.id, product.status.value, toStatus.value, userName, reason);
 
   return _toOrderedProduct(payload);
 }
@@ -643,7 +609,7 @@ Future<List<StatusHistoryEntry>> fetchOrderedProductsHistory(List<String> produc
     productIds.isEmpty ? [] : _fetchStatusHistory({'entityType': 'orderedProduct', 'entityId': productIds});
 
 /// Solicitudes de cuenta de todas las atenciones (para saber desde cuándo espera cada mesa).
-Future<List<StatusHistoryEntry>> fetchAccountRequests() => _fetchStatusHistory({'entityType': 'attention', 'toStatus': 'account-requested'});
+Future<List<StatusHistoryEntry>> fetchAccountRequests() => _fetchStatusHistory({'entityType': 'attention', 'toStatus': AttentionStatus.accountRequested.value});
 
 /// Historial de la atención y de todos sus productos, en orden cronológico.
 Future<List<StatusHistoryEntry>> fetchAttentionTimeline(String attentionId, List<String> productIds) async {

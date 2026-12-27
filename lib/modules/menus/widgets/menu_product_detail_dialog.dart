@@ -78,7 +78,13 @@ class _MenuProductDetailDialogState extends State<MenuProductDetailDialog> {
     }
 
     if (current == 0) {
-      cart.addItem(productId: product.id, name: product.name, price: product.price, quantity: _quantity);
+      cart.addItem(
+        productId: product.id,
+        name: product.name,
+        price: product.price,
+        quantity: _quantity,
+        imageUrl: product.imageUrl,
+      );
     } else if (current != _quantity) {
       cart.setQuantity(product.id, _quantity);
     }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
@@ -179,7 +179,7 @@ class _DailyClosingViewState extends State<DailyClosingView> {
 
     return [
       SitePageHeader(
-        restaurant: restaurant,
+        siteName: restaurant.name,
         section: 'Cierre del día',
         title: 'Cierre del día',
         description: 'Resumen de caja por fecha (zona horaria ${restaurant.timezone}).',
@@ -257,7 +257,7 @@ class _DailyClosingViewState extends State<DailyClosingView> {
         'Por método de pago',
         RankedBars(
           items: [
-            for (final row in summary.byMethod) RankedItem(label: '${paymentLabel[row.method] ?? row.method} (${row.count})', value: row.amount),
+            for (final row in summary.byMethod) RankedItem(label: '${paymentLabel[row.method]} (${row.count})', value: row.amount),
           ],
           format: _money,
           emptyLabel: 'No hubo cobros este día.',

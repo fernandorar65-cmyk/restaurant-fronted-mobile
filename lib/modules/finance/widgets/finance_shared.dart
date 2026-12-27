@@ -1,81 +1,36 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../finance_controller.dart';
 import '../finance_period.dart';
 import '../period.dart';
+import '../summary.dart';
 import '../types.dart';
 import 'finance_formats.dart';
 
-/// Cálculos y piezas comunes al resumen de Finanzas y al detalle de un local.
-
-/// Tramo con el que se compara. Si el período está en curso, se compara el mismo
-/// número de días del período anterior (1–11 oct vs. 1–11 sep), no el período completo.
-PeriodRange previousRangeFor(FinancePeriodKind period, String anchor, String today) {
-  final current = periodRange(period, anchor);
-  final full = periodRange(period, previousAnchor(period, anchor));
-
-  if (current.to.compareTo(today) <= 0) {
-    return full;
-  }
-
-  final elapsedDays = (parseDateKey(today).difference(parseDateKey(current.from)).inHours / 24).round();
-  final start = parseDateKey(full.from);
-  final to = toDateKey(DateTime(start.year, start.month, start.day + elapsedDays));
-  return PeriodRange(from: full.from, to: to.compareTo(full.to) < 0 ? to : full.to);
-}
-
-/// Texto de la comparación según el período (y si está en curso).
-String comparisonTextFor(FinancePeriodKind period, String anchor, String today) {
-  final isPartial = periodRange(period, anchor).to.compareTo(today) > 0;
-  if (!isPartial) return comparisonLabel(period);
-  return period == 'month' ? 'vs. mismos días del mes anterior' : 'vs. mismo tramo del año anterior';
-}
-
-/// Un solo pedido cubre el período, su comparación y la evolución.
-PeriodRange fetchRangeFor(FinancePeriodKind period, String anchor, String today) {
-  final ranges = [
-    periodRange(period, anchor),
-    previousRangeFor(period, anchor, today),
-    for (final bucket in timeBuckets(period, anchor)) PeriodRange(from: bucket.from, to: bucket.to),
-  ];
-  final froms = ranges.map((range) => range.from).toList()..sort();
-  final tos = ranges.map((range) => range.to).toList()..sort();
-  return PeriodRange(from: froms.first, to: tos.last);
-}
-
-List<DailyFinancial> rowsInRange(List<DailyFinancial> rows, String from, String to, bool Function(String restaurantId) includes) =>
-    rows.where((row) => includes(row.restaurantId) && row.date.compareTo(from) >= 0 && row.date.compareTo(to) <= 0).toList();
-
-/// Solo se compara si el período anterior tiene datos de una cantidad parecida de días.
-bool isComparable(List<DailyFinancial> current, List<DailyFinancial> previous) {
-  int days(List<DailyFinancial> list) => list.map((row) => row.date).toSet().length;
-  final count = days(current);
-  return count > 0 && days(previous) >= count * 0.8;
-}
-
-double ticketOf(FinanceTotals value) => value.orders > 0 ? value.revenue / value.orders : 0;
-
-double marginOf(FinanceTotals value) => value.revenue > 0 ? value.profit / value.revenue : 0;
-
-const Map<FinancePeriodKind, String> evolutionTitles = {'day': 'Últimos 14 días', 'month': 'Día a día', 'year': 'Mes a mes'};
-
-/// Bucket del mes en curso en la vista anual (incompleto), o null.
-String? partialBucketKey(FinancePeriodKind period, List<TimeBucket> buckets, String today) {
-  if (period != 'year') return null;
-  return buckets.where((bucket) => bucket.from.compareTo(today) <= 0 && bucket.to.compareTo(today) > 0).firstOrNull?.key;
-}
-
-/// Período y fecha leídos de la URL (?periodo=mes&fecha=…) y escritos de vuelta al cambiar,
-/// para conservarlos al pasar del resumen al detalle de un local y al volver.
+/// Período leído de la URL (?periodo=mes&fecha=…) y escrito de vuelta al cambiar, para
+/// conservarlo al pasar del resumen al detalle de un local y al volver, con los datos de ese período.
 mixin FinancePeriodQuery<T extends StatefulWidget> on State<T> {
+  final FinanceController finance = FinanceController();
   FinancePeriod? _financePeriod;
 
   FinancePeriod get financePeriod => _financePeriod!;
 
-  /// Se llama cuando cambia el período o la fecha.
-  void onPeriodChanged();
+  PeriodRange get _fetchRange => fetchRangeFor(financePeriod.period, financePeriod.anchor, financePeriod.today);
+
+  Future<void> reloadFinance() => finance.load(_fetchRange);
+
+  FinanceSummary summaryOf(Set<String> siteIds) => FinanceSummary(
+        rows: finance.rows,
+        siteIds: siteIds,
+        period: financePeriod.period,
+        anchor: financePeriod.anchor,
+        today: financePeriod.today,
+      );
 
   @override
   void didChangeDependencies() {
@@ -84,19 +39,21 @@ mixin FinancePeriodQuery<T extends StatefulWidget> on State<T> {
     if (_financePeriod == null) {
       final query = GoRouterState.of(context).uri.queryParameters;
       _financePeriod = FinancePeriod(periodo: query['periodo'], fecha: query['fecha'])..addListener(_handleChange);
+      unawaited(finance.load(_fetchRange));
     }
   }
 
   void _handleChange() {
     final uri = GoRouter.of(context).state.uri;
     context.go(uri.replace(queryParameters: {...uri.queryParameters, ...financePeriod.periodQuery()}).toString());
-    onPeriodChanged();
+    setState(() {});
+    unawaited(finance.show(_fetchRange));
   }
 
   @override
   void dispose() {
-    _financePeriod?.removeListener(_handleChange);
     _financePeriod?.dispose();
+    finance.dispose();
     super.dispose();
   }
 }

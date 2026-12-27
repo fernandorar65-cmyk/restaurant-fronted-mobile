@@ -8,6 +8,7 @@ class Routes {
   static String tableEntry(String tableId) => '/table/$tableId';
   static String menu(String restaurantSlug) => '/$restaurantSlug/menu';
   static const cart = '/cart';
+  static const myOrder = '/mi-pedido';
   static const checkoutFulfillment = '/pedido/entrega';
   static const checkout = '/pago';
   static const checkoutResult = '/pago/listo';

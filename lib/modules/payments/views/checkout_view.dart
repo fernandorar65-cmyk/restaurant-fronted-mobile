@@ -13,6 +13,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../api.dart';
 import '../checkout.dart';
+import '../types.dart';
 import '../checkout_controller.dart';
 import '../widgets/checkout_summary.dart';
 import '../widgets/checkout_ui.dart';
@@ -72,7 +73,7 @@ class _CheckoutViewState extends State<CheckoutView> {
     final method = _checkout.checkout.method;
 
     if (method != null) {
-      context.push(Routes.checkoutMethod(method));
+      context.push(Routes.checkoutMethod(method.value));
     }
   }
 
@@ -142,7 +143,7 @@ class _CheckoutViewState extends State<CheckoutView> {
 class _MethodOption extends StatelessWidget {
   const _MethodOption({required this.method, required this.selected, required this.onTap});
 
-  final CheckoutMethod method;
+  final PaymentMethod method;
   final bool selected;
   final VoidCallback onTap;
 
@@ -181,7 +182,7 @@ class _MethodOption extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          paymentMethodLabel[method] ?? method,
+                          paymentMethodLabel[method]!,
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.onSurface),
                         ),
                         if (info != null) Text(info.hint, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),

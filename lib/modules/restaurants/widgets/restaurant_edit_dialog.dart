@@ -13,9 +13,9 @@ import '../site_labels.dart';
 import '../types.dart';
 
 const Map<RestaurantOperationalStatus, String> _statusLabels = {
-  'active': 'Activo',
-  'inactive': 'Inactivo',
-  'suspended': 'Suspendido',
+  RestaurantOperationalStatus.active: 'Activo',
+  RestaurantOperationalStatus.inactive: 'Inactivo',
+  RestaurantOperationalStatus.suspended: 'Suspendido',
 };
 
 const int _maxFloors = 10;
@@ -53,7 +53,7 @@ class _RestaurantEditDialogState extends State<RestaurantEditDialog> {
 
   late final TextEditingController _name = TextEditingController(text: _site?.name ?? '');
   late final TextEditingController _address = TextEditingController(text: _site?.address ?? '');
-  late RestaurantOperationalStatus _status = _statusLabels.containsKey(_site?.status) ? _site!.status : 'active';
+  late RestaurantOperationalStatus _status = _site?.status ?? RestaurantOperationalStatus.active;
   late String _currency = _site?.currency ?? defaultRestaurantCurrency;
   late String _timezone = _site?.timezone ?? defaultRestaurantTimezone(WidgetsBinding.instance.platformDispatcher.locale);
   late double? _latitude = _site?.lat;
@@ -165,8 +165,8 @@ class _RestaurantEditDialogState extends State<RestaurantEditDialog> {
     }
   }
 
-  Widget _dropdown(String label, String value, Map<String, String> options, ValueChanged<String> onChanged) {
-    return DropdownButtonFormField<String>(
+  Widget _dropdown<T>(String label, T value, Map<T, String> options, ValueChanged<T> onChanged) {
+    return DropdownButtonFormField<T>(
       initialValue: options.containsKey(value) ? value : null,
       isExpanded: true,
       decoration: InputDecoration(labelText: label),

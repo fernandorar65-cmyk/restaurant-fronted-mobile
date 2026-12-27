@@ -1,4 +1,5 @@
 import '../../core/utils/json.dart';
+import '../orders/types.dart';
 
 /// Perfil del cliente (comensal). Independiente del perfil del personal del restaurante.
 class CustomerProfile {
@@ -182,7 +183,7 @@ class CustomerVisit {
   final String currency;
   final String? timezone;
   final String number;
-  final String status;
+  final AttentionStatus status;
   final String openedAt;
   final double total;
 
@@ -195,7 +196,7 @@ class CustomerVisit {
       currency: asString(restaurant['currencyCode'], 'PEN'),
       timezone: asStringOrNull(restaurant['timezone']),
       number: asString(attention['attentionNumber']),
-      status: attention['status'] == 'BILL_REQUESTED' ? 'account-requested' : asString(attention['status']).toLowerCase(),
+      status: AttentionStatus.fromApi(attention['status']) ?? AttentionStatus.open,
       openedAt: asString(attention['openedAt']),
       total: asDouble(data['total']),
     );

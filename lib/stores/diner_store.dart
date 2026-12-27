@@ -65,6 +65,8 @@ class DinerStore extends ChangeNotifier {
     restaurantName = asStringOrNull(stored['restaurantName']);
     currency = asString(stored['currency'], 'EUR');
     tableNumber = asStringOrNull(stored['tableNumber']);
+    qrToken = asStringOrNull(stored['qrToken']);
+    guestToken = asStringOrNull(stored['guestToken']);
     entry = asStringOrNull(stored['entry']);
     confirmed = asBool(stored['confirmed']);
     attentionId = asStringOrNull(stored['attentionId']);
@@ -95,6 +97,12 @@ class DinerStore extends ChangeNotifier {
   String? restaurantName;
   String currency = 'EUR';
   String? tableNumber;
+
+  /// Token del QR de la mesa. El backend lo pide para abrir o unirse a la atención.
+  String? qrToken;
+
+  /// Identifica al invitado ante `GET/POST /api/v1/attentions`.
+  String? guestToken;
   DinerEntry? entry;
 
   /// El comensal confirmó que está en esa mesa y eligió invitado o cuenta.
@@ -167,6 +175,7 @@ class DinerStore extends ChangeNotifier {
     if (changed) {
       confirmed = false;
       attentionId = null;
+      qrToken = null;
     }
 
     _save();
@@ -179,6 +188,7 @@ class DinerStore extends ChangeNotifier {
     this.restaurantName = restaurantName;
     this.currency = currency;
     tableNumber = null;
+    qrToken = null;
     entry = 'manual';
     confirmed = false;
     attentionId = null;
@@ -193,6 +203,16 @@ class DinerStore extends ChangeNotifier {
 
   void setAttention(String? id) {
     attentionId = id;
+    _save();
+  }
+
+  void setQrToken(String? token) {
+    qrToken = token;
+    _save();
+  }
+
+  void setGuestToken(String? token) {
+    guestToken = token;
     _save();
   }
 
@@ -238,14 +258,14 @@ class DinerStore extends ChangeNotifier {
     }
   }
 
-  Future<dynamic> customerRequest(String path, {String method = 'GET', Object? body}) async {
+  Future<dynamic> customerRequest(String path, {String method = 'GET', Object? body, Map<String, String>? headers}) async {
     final access = _customerAccess;
     final refresh = _customerRefresh;
     final session = _customerSession;
     if (access == null || refresh == null) throw HttpError('Inicia sesión para continuar', 401);
 
     Future<dynamic> send(String token) => http(path, method: method, body: body, authenticated: false,
-      headers: {'Authorization': 'Bearer $token'});
+      headers: {'Authorization': 'Bearer $token', ...?headers});
 
     try {
       final result = await send(access);
@@ -296,6 +316,7 @@ class DinerStore extends ChangeNotifier {
     restaurantSlug = null;
     restaurantName = null;
     tableNumber = null;
+    qrToken = null;
     entry = null;
     confirmed = false;
     attentionId = null;
@@ -309,6 +330,8 @@ class DinerStore extends ChangeNotifier {
       'restaurantName': restaurantName,
       'currency': currency,
       'tableNumber': tableNumber,
+      'qrToken': qrToken,
+      'guestToken': guestToken,
       'entry': entry,
       'confirmed': confirmed,
       'attentionId': attentionId,

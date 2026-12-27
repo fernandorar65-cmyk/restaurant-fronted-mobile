@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../../core/errors/app_errors.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -16,11 +17,12 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/empty_state.dart';
 import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../../restaurants/types.dart';
 import '../api.dart';
 import '../rounds.dart';
 import '../types.dart';
-import '../widgets/service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 class _KitchenItem {
   const _KitchenItem({required this.product, required this.tableNumber, required this.since});
@@ -113,7 +115,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
     final attentions = latest ?? await fetchAttentionsWithProductsBySite(id);
     final preparing = [
       for (final attention in attentions.where(isAttentionActive))
-        for (final product in attention.products.where((product) => product.status == 'preparing')) (product: product, table: attention.tableNumber),
+        for (final product in attention.products.where((product) => product.status == OrderedProductStatus.preparing)) (product: product, table: attention.tableNumber),
     ];
     // Solo el historial de lo que está en preparación, no el de toda la cadena.
     final since = statusSinceMap(await fetchOrderedProductsHistory([for (final item in preparing) item.product.id]));
@@ -145,7 +147,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
     final toast = context.read<ToastStore>();
 
     try {
-      await updateOrderedProductStatus(item.product, 'ready', _staffName);
+      await updateOrderedProductStatus(item.product, OrderedProductStatus.ready, _staffName);
       toast.show('Mesa ${item.tableNumber}: ${item.product.name} listo', tone: 'success');
     } catch (error) {
       if (mounted) setState(() => _actionError = errorMessage(error, 'No se pudo actualizar la comanda.'));
@@ -195,10 +197,10 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
             if (_site.isLoading)
               const SkeletonBlock(variant: 'page')
             else if (_site.loadError != null)
-              InlineAlert(_site.loadError!)
+              InlineNotice(message: _site.loadError!)
             else if (restaurant != null) ...[
               SitePageHeader(
-                restaurant: restaurant,
+                siteName: restaurant.name,
                 section: 'Cocina',
                 title: 'Cola de cocina',
                 description:
@@ -219,7 +221,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
                 ],
               ),
               const SizedBox(height: 16),
-              if (_actionError != null) ...[InlineAlert(_actionError!), const SizedBox(height: 16)],
+              if (_actionError != null) ...[InlineNotice(message: _actionError!), const SizedBox(height: 16)],
               Row(
                 children: [
                   Text('En preparación', style: AppFonts.title(fontSize: 22, color: c.heading)),

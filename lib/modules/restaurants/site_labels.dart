@@ -1,10 +1,10 @@
 import 'types.dart';
 
 const Map<TableFloorStatus, String> floorStatusLabel = {
-  'occupied': 'Ocupada',
-  'available': 'Libre',
-  'reserved': 'Reservada',
-  'cleaning': 'Limpieza',
+  TableFloorStatus.occupied: 'Ocupada',
+  TableFloorStatus.available: 'Libre',
+  TableFloorStatus.reserved: 'Reservada',
+  TableFloorStatus.cleaning: 'Limpieza',
 };
 
 const Map<StaffArea, String> staffAreaLabel = {
@@ -20,15 +20,15 @@ const Map<StaffShiftStatus, String> staffStatusLabel = {
 };
 
 const Map<TableStatus, String> tableStatusLabel = {
-  'active': 'Activa',
-  'inactive': 'Inactiva',
-  'maintenance': 'Mantenimiento',
+  TableStatus.active: 'Activa',
+  TableStatus.inactive: 'Inactiva',
+  TableStatus.maintenance: 'Mantenimiento',
 };
 
 const Map<RestaurantOperationalStatus, String> restaurantStatusLabel = {
-  'active': 'Activa',
-  'inactive': 'Inactiva',
-  'suspended': 'Suspendida',
+  RestaurantOperationalStatus.active: 'Activa',
+  RestaurantOperationalStatus.inactive: 'Inactiva',
+  RestaurantOperationalStatus.suspended: 'Suspendida',
 };
 
 // ignore: constant_identifier_names

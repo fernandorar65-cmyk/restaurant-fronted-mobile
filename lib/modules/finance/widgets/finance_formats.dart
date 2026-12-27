@@ -1,33 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Paleta categórica de los gráficos (`--series-1…8` de main.css): validada para
-/// daltonismo; el modo oscuro tiene sus propios tonos.
-const List<Color> _seriesLight = [
-  Color(0xFF2A78D6),
-  Color(0xFFEB6834),
-  Color(0xFF1BAF7A),
-  Color(0xFFEDA100),
-  Color(0xFFE87BA4),
-  Color(0xFF008300),
-  Color(0xFF4A3AA7),
-  Color(0xFFE34948),
-];
-
-const List<Color> _seriesDark = [
-  Color(0xFF3987E5),
-  Color(0xFFD95926),
-  Color(0xFF199E70),
-  Color(0xFFC98500),
-  Color(0xFFD55181),
-  Color(0xFF008300),
-  Color(0xFF9085E9),
-  Color(0xFFE66767),
-];
+import '../../../core/theme/app_colors.dart';
 
 /// Color de la serie `n` (1 a 8, como `var(--series-n)`); se repite cada 8.
 Color seriesColor(BuildContext context, int n) {
-  final palette = Theme.of(context).brightness == Brightness.dark ? _seriesDark : _seriesLight;
+  final palette = context.colors.series;
   return palette[(n - 1) % palette.length];
 }
 

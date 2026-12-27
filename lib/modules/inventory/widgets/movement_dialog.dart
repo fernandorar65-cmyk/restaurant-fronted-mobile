@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/number.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../api.dart';
@@ -65,16 +66,13 @@ class _MovementDialogState extends State<MovementDialog> {
   late MovementType _type = widget.initialType;
   final TextEditingController _quantity = TextEditingController();
   late final TextEditingController _unitCost =
-      TextEditingController(text: widget.item.unitCost != 0 ? formatInput(widget.item.unitCost) : '');
+      TextEditingController(text: widget.item.unitCost != 0 ? formatPlainNumber(widget.item.unitCost) : '');
   final TextEditingController _note = TextEditingController();
   late final TextEditingController _supplier = TextEditingController(text: widget.item.supplier);
   String _wasteReason = wasteReasons.first;
   late bool _registerExpense = widget.canRegisterExpense;
   bool _touched = false;
   bool _saving = false;
-
-  static String formatInput(double value) => value == value.roundToDouble() ? '${value.round()}' : '$value';
-
   @override
   void initState() {
     super.initState();
@@ -92,7 +90,7 @@ class _MovementDialogState extends State<MovementDialog> {
 
   // El conteo parte del stock actual; el resto, de cero.
   void _resetForType() {
-    _quantity.text = _type == 'count' ? formatInput(widget.item.stock) : '';
+    _quantity.text = _type == 'count' ? formatPlainNumber(widget.item.stock) : '';
     _note.clear();
     _wasteReason = wasteReasons.first;
     _touched = false;

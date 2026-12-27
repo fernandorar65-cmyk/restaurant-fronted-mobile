@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../router/routes.dart';
@@ -10,7 +11,7 @@ import '../../../stores/diner_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/navigation/theme_menu.dart';
 import '../../auth/validation.dart';
-import '../../orders/api.dart';
+import '../../auth/widgets/auth_text_field.dart';
 import '../api.dart';
 import '../../../widgets/base/app_logo.dart';
 
@@ -229,31 +230,34 @@ class _DinerAuthViewState extends State<DinerAuthView> {
               const SizedBox(height: 16),
             ],
             if (widget.register) ...[
-              _AuthTextField(
+              AuthTextField(
                 controller: _name,
                 label: 'Nombre',
                 placeholder: 'Tu nombre',
                 error: _nameError,
                 autofillHints: const [AutofillHints.name],
-                keyboardType: TextInputType.name,
+                type: 'name',
+                textInputAction: TextInputAction.next,
               ),
               const SizedBox(height: 16),
             ],
-            _AuthTextField(
+            AuthTextField(
               controller: _email,
               label: 'Correo electrónico',
               placeholder: 'tu@correo.com',
               error: _emailError,
               autofillHints: const [AutofillHints.email],
-              keyboardType: TextInputType.emailAddress,
+              type: 'email',
+              textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 16),
-            _AuthTextField(
+            AuthTextField(
               controller: _password,
               label: 'Contraseña',
               placeholder: widget.register ? 'Mínimo 8 caracteres' : 'Tu contraseña',
               error: _passwordError,
-              password: true,
+              type: 'password',
+              textInputAction: TextInputAction.done,
               autofillHints: [widget.register ? AutofillHints.newPassword : AutofillHints.password],
               onSubmitted: (_) => _submit(),
             ),
@@ -419,72 +423,6 @@ class _AuthLayout extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Campo de los formularios de acceso: etiqueta, input y error (equivale a AuthTextField.vue).
-class _AuthTextField extends StatefulWidget {
-  const _AuthTextField({
-    required this.controller,
-    required this.label,
-    this.placeholder,
-    this.error,
-    this.password = false,
-    this.autofillHints,
-    this.keyboardType,
-    this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String? placeholder;
-  final String? error;
-  final bool password;
-  final Iterable<String>? autofillHints;
-  final TextInputType? keyboardType;
-  final ValueChanged<String>? onSubmitted;
-
-  @override
-  State<_AuthTextField> createState() => _AuthTextFieldState();
-}
-
-class _AuthTextFieldState extends State<_AuthTextField> {
-  bool _visible = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(widget.label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.onSurface)),
-        const SizedBox(height: 6),
-        TextField(
-          controller: widget.controller,
-          obscureText: widget.password && !_visible,
-          autofillHints: widget.autofillHints,
-          keyboardType: widget.keyboardType,
-          autocorrect: !widget.password && widget.keyboardType != TextInputType.emailAddress,
-          enableSuggestions: !widget.password,
-          textInputAction: widget.onSubmitted != null ? TextInputAction.done : TextInputAction.next,
-          onSubmitted: widget.onSubmitted,
-          style: TextStyle(fontSize: 16, color: c.onSurface),
-          decoration: InputDecoration(
-            hintText: widget.placeholder,
-            fillColor: c.surfaceContainerLowest,
-            errorText: widget.error,
-            suffixIcon: widget.password
-                ? IconButton(
-                    tooltip: _visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
-                    icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: c.outline),
-                    onPressed: () => setState(() => _visible = !_visible),
-                  )
-                : null,
-          ),
-        ),
-      ],
     );
   }
 }

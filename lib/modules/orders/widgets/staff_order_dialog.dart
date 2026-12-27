@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
@@ -8,6 +9,7 @@ import '../../../core/utils/time.dart';
 import '../../../stores/session_store.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
+import '../../../widgets/feedback/inline_notice.dart';
 import '../../menus/api.dart';
 import '../../menus/types.dart';
 import '../../menus/widgets/quantity_stepper.dart';
@@ -16,7 +18,7 @@ import '../../restaurants/site_labels.dart';
 import '../../restaurants/types.dart';
 import '../api.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Abre el pedido manual. Devuelve el id de la atención si se registró el pedido.
 Future<String?> showStaffOrderDialog(BuildContext context, {required RestaurantSite restaurant, String? presetTableNumber}) {
@@ -110,8 +112,8 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
   bool _hasOpenAttention(LiveTable table) => _activeAttentions.any((item) => item.tableNumber == table.number);
 
   String _tableStateLabel(LiveTable table) {
-    if (table.status != 'active') {
-      return tableStatusLabel[table.status] ?? table.status;
+    if (table.status != TableStatus.active) {
+      return tableStatusLabel[table.status]!;
     }
 
     return _hasOpenAttention(table) ? 'Ocupada' : 'Libre';
@@ -119,7 +121,7 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
 
   String _tableOptionLabel(LiveTable table) {
     final open = _hasOpenAttention(table);
-    final status = table.status == 'active' ? '' : ' · ${tableStatusLabel[table.status] ?? table.status}';
+    final status = table.status == TableStatus.active ? '' : ' · ${tableStatusLabel[table.status]!}';
     return 'Mesa ${table.number}${open ? ' · atención abierta' : ''}$status';
   }
 
@@ -357,7 +359,7 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
               ),
             ],
           ],
-          if (_formError != null) ...[const SizedBox(height: 12), InlineAlert(_formError!)],
+          if (_formError != null) ...[const SizedBox(height: 12), InlineNotice(message: _formError!)],
         ],
       ),
     );
@@ -372,7 +374,7 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
   Widget _tableButton(BuildContext context, LiveTable table) {
     final c = context.colors;
     final selected = _tableNumber == table.number;
-    final enabled = table.status == 'active';
+    final enabled = table.status == TableStatus.active;
     final open = _hasOpenAttention(table);
     final (Color background, Color foreground, Color border) = selected
         ? (c.primary, c.onPrimary, c.primary)

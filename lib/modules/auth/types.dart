@@ -1,5 +1,5 @@
 import '../../core/utils/json.dart';
-import 'permissions.dart';
+import '../../core/permissions.dart';
 
 class AuthUser {
   const AuthUser({

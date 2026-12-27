@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/string.dart';
 import '../api.dart';
@@ -217,7 +218,7 @@ class _MenuSearchState extends State<MenuSearch> {
                 color: c.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: c.outlineVariant.withValues(alpha: 0.5)),
-                boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 20, offset: Offset(0, 8))],
+                boxShadow: AppShadows.dropdown,
               ),
               child: ListView(
                 shrinkWrap: true,

@@ -51,6 +51,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.deep,
     required this.onDeep,
     required this.deepAccent,
+    required this.series,
   });
 
   final Color background;
@@ -102,6 +103,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color deep;
   final Color onDeep;
   final Color deepAccent;
+  // Paleta categórica de los gráficos (`--series-1…8` de main.css), validada para daltonismo.
+  final List<Color> series;
 
   // Estilo Spenza: verde esmeralda (solo relleno), azul petróleo y neutros limpios sin tinte.
   static const light = AppColors(
@@ -150,6 +153,16 @@ class AppColors extends ThemeExtension<AppColors> {
     deep: Color(0xFF0B3549),
     onDeep: Color(0xFFFFFFFF),
     deepAccent: Color(0xFF00CA83),
+    series: [
+      Color(0xFF2A78D6),
+      Color(0xFFEB6834),
+      Color(0xFF1BAF7A),
+      Color(0xFFEDA100),
+      Color(0xFFE87BA4),
+      Color(0xFF008300),
+      Color(0xFF4A3AA7),
+      Color(0xFFE34948),
+    ],
   );
 
   static const dark = AppColors(
@@ -198,6 +211,16 @@ class AppColors extends ThemeExtension<AppColors> {
     deep: Color(0xFF145A78),
     onDeep: Color(0xFFFFFFFF),
     deepAccent: Color(0xFF7FF5C8),
+    series: [
+      Color(0xFF3987E5),
+      Color(0xFFD95926),
+      Color(0xFF199E70),
+      Color(0xFFC98500),
+      Color(0xFFD55181),
+      Color(0xFF008300),
+      Color(0xFF9085E9),
+      Color(0xFFE66767),
+    ],
   );
 
   @override

@@ -16,15 +16,15 @@ import '../../restaurants/widgets/restaurant_edit_dialog.dart';
 import '../widgets/admin_form.dart';
 
 const Map<RestaurantOperationalStatus, String> _statusLabels = {
-  'active': 'Activo',
-  'inactive': 'Inactivo',
-  'suspended': 'Suspendido',
+  RestaurantOperationalStatus.active: 'Activo',
+  RestaurantOperationalStatus.inactive: 'Inactivo',
+  RestaurantOperationalStatus.suspended: 'Suspendido',
 };
 
 const Map<RestaurantOperationalStatus, StatusTone> _statusTone = {
-  'active': 'success',
-  'inactive': 'muted',
-  'suspended': 'danger',
+  RestaurantOperationalStatus.active: 'success',
+  RestaurantOperationalStatus.inactive: 'muted',
+  RestaurantOperationalStatus.suspended: 'danger',
 };
 
 /// Sedes de la organización (equivale a RestaurantsAdminView.vue).
@@ -161,8 +161,8 @@ class _RestaurantCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               StatusBadge(
-                tone: _statusTone[restaurant.status] ?? 'neutral',
-                label: (_statusLabels[restaurant.status] ?? restaurant.status).toUpperCase(),
+                tone: _statusTone[restaurant.status]!,
+                label: _statusLabels[restaurant.status]!.toUpperCase(),
               ),
               if (restaurant.statusLabel.isNotEmpty)
                 Container(
