@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
@@ -137,7 +137,7 @@ class _SiteMenuViewState extends State<SiteMenuView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SitePageHeader(
-          restaurant: site,
+          siteName: site.name,
           section: 'Menú',
           title: 'Gestión de menú',
           description: 'Organiza menús, categorías y productos de la carta de ${site.name}.',

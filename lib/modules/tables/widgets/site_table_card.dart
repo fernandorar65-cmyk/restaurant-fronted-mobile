@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../site_labels.dart';
-import '../types.dart';
+import '../../restaurants/site_labels.dart';
+import '../../restaurants/types.dart';
 
 /// Resumen de una mesa: número, sillas, etiqueta, zona y estado del servicio.
 class SiteTableCard extends StatelessWidget {

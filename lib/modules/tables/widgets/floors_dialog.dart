@@ -4,7 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/string.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
-import '../types.dart';
+import '../../restaurants/types.dart';
 
 class _DraftFloor {
   _DraftFloor(this.id, String name) : controller = TextEditingController(text: name);

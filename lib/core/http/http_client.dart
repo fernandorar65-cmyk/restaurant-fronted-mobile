@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http_pkg;
 
-import '../../modules/auth/storage.dart';
 import '../config/env.dart';
+import 'auth_tokens.dart';
 
 class HttpError implements Exception {
   HttpError(this.message, this.status, {this.errorCode});

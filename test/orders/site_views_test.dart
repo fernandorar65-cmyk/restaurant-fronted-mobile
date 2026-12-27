@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:restaurant_fronted_mobile/modules/orders/views/site_accounts_view.dart';
 import 'package:restaurant_fronted_mobile/modules/orders/views/site_orders_view.dart';
-import 'package:restaurant_fronted_mobile/modules/orders/widgets/service_ui.dart';
+import 'package:restaurant_fronted_mobile/widgets/base/service_ui.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 
 import '../support/fake_backend.dart';

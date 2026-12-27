@@ -4,8 +4,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
-import '../../orders/order_status_labels.dart';
-import '../../orders/types.dart';
+import '../order_status_labels.dart';
+import '../types.dart';
 import '../account.dart';
 import 'customer_account_card.dart';
 

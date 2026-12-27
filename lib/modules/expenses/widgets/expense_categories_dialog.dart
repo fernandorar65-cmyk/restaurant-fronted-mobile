@@ -8,7 +8,7 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../../../widgets/feedback/inline_notice.dart';
-import '../../orders/widgets/service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 import '../expense_categories_controller.dart';
 import '../types.dart';
 import 'expense_category_form.dart';

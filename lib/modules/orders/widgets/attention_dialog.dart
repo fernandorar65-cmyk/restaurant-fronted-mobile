@@ -17,7 +17,7 @@ import '../api.dart';
 import '../order_status_labels.dart';
 import '../rounds.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Resultado de la hoja: se pidió agregar productos a la mesa.
 const String addProductsResult = 'add-products';

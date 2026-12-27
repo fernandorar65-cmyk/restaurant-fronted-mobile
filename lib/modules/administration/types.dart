@@ -1,5 +1,5 @@
 import '../../core/utils/json.dart';
-import '../auth/permissions.dart';
+import '../../core/permissions.dart';
 
 /// 'kitchen' | 'floor' | 'support' | 'management'
 typedef EmployeeArea = String;

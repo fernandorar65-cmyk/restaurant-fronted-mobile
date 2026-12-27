@@ -6,8 +6,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/time.dart';
 import '../../../widgets/base/status_badge.dart';
-import '../api.dart' show paymentMethodLabel, paymentStatusLabel, paymentStatusTone;
-import '../types.dart';
+import '../../payments/api.dart' show paymentMethodLabel, paymentStatusLabel, paymentStatusTone;
+import '../../payments/types.dart';
 import 'customer_account_card.dart';
 
 /// Pagos que registró el personal en la cuenta.

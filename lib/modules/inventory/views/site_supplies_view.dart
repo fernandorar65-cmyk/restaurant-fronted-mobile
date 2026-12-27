@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../router/routes.dart';
 import '../../../stores/session_store.dart';
@@ -152,7 +152,7 @@ class _SiteSuppliesViewState extends State<SiteSuppliesView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SitePageHeader(
-          restaurant: site,
+          siteName: site.name,
           section: 'Insumos',
           title: 'Inventario de insumos',
           description:

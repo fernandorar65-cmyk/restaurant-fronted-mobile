@@ -13,7 +13,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/feedback/confirm.dart';
 import '../../../widgets/feedback/inline_notice.dart';
-import '../../orders/widgets/service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 import '../expense_month.dart';
 import '../expenses_controller.dart';
 import '../types.dart';

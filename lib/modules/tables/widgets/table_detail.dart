@@ -4,8 +4,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../widgets/base/base_button.dart';
-import '../site_labels.dart';
-import '../types.dart';
+import '../../restaurants/site_labels.dart';
+import '../../restaurants/types.dart';
 import 'site_table_card.dart';
 import 'table_panel.dart';
 

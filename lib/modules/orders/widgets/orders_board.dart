@@ -10,7 +10,7 @@ import '../board_card.dart';
 import '../order_status_labels.dart';
 import '../rounds.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 class _Column {
   const _Column(this.status, this.title, this.hint);

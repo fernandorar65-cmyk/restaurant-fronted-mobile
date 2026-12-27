@@ -7,7 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
-import '../../orders/widgets/service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 import '../types.dart';
 import 'expense_icon.dart';
 

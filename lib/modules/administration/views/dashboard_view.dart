@@ -16,7 +16,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/empty_state.dart';
 import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
-import '../../auth/permissions.dart';
+import '../../../core/permissions.dart';
 import '../../restaurants/types.dart';
 import '../../restaurants/widgets/restaurant_edit_dialog.dart';
 import '../site_directory_controller.dart';

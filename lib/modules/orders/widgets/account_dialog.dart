@@ -18,7 +18,7 @@ import '../types.dart';
 import 'account_detail.dart';
 import 'payment_form.dart';
 import 'payment_history.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Abre la cuenta de una mesa. [source] es la lista viva de atenciones de la vista: la hoja se
 /// actualiza cuando la vista recarga (estado de la atención y productos).

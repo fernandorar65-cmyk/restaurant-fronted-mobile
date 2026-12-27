@@ -5,7 +5,7 @@ import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
 import '../menus/api.dart';
 import '../menus/types.dart';
-import '../payments/account.dart';
+import 'account.dart';
 import '../payments/api.dart';
 import '../restaurants/api.dart';
 import 'order_status_labels.dart';

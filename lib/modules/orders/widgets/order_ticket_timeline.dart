@@ -5,7 +5,7 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time.dart';
 import '../order_ticket_controller.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Seguimiento de la comanda, del pedido a la entrega.
 class OrderTicketTimeline extends StatelessWidget {

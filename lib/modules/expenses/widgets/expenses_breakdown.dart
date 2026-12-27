@@ -6,7 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
-import '../../orders/widgets/service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 import '../expenses_controller.dart';
 
 /// Gastos del mes por categoría. Tocar una filtra la lista.

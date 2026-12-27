@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/errors/app_errors.dart';
-import '../orders/api.dart' as orders_api;
-import '../orders/types.dart';
+import 'api.dart' as orders_api;
+import 'types.dart';
 import '../restaurants/api.dart' as restaurants_api;
 import '../restaurants/types.dart';
 import 'account.dart';
-import 'api.dart' as payments_api;
-import 'types.dart';
+import '../payments/api.dart' as payments_api;
+import '../payments/types.dart';
 
 /// Operaciones del API que usa la cuenta del comensal; se reemplazan en las pruebas.
 class CustomerAccountApi {

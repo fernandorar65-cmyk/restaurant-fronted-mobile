@@ -3,7 +3,7 @@ import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
 import '../orders/order_status_labels.dart';
 import '../orders/types.dart';
-import '../payments/account.dart';
+import '../orders/account.dart';
 import '../payments/types.dart';
 
 /// 'today' | 'week' | 'all'

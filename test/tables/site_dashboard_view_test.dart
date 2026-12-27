@@ -4,7 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:restaurant_fronted_mobile/core/theme/app_theme.dart';
 import 'package:restaurant_fronted_mobile/modules/auth/types.dart';
-import 'package:restaurant_fronted_mobile/modules/restaurants/views/site_dashboard_view.dart';
+import 'package:restaurant_fronted_mobile/modules/tables/views/site_dashboard_view.dart';
 import 'package:restaurant_fronted_mobile/stores/session_store.dart';
 import 'package:restaurant_fronted_mobile/stores/site_activity_store.dart';
 import 'package:restaurant_fronted_mobile/stores/toast_store.dart';

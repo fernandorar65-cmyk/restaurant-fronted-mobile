@@ -18,7 +18,7 @@ import '../../restaurants/site_labels.dart';
 import '../../restaurants/types.dart';
 import '../api.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Abre el pedido manual. Devuelve el id de la atención si se registró el pedido.
 Future<String?> showStaffOrderDialog(BuildContext context, {required RestaurantSite restaurant, String? presetTableNumber}) {

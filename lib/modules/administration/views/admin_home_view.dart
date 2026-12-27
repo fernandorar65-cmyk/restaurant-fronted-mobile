@@ -7,7 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../router/routes.dart';
 import '../../../stores/session_store.dart';
 import '../../../widgets/base/skeleton_block.dart';
-import '../../auth/permissions.dart';
+import '../../../core/permissions.dart';
 import '../../restaurants/api.dart';
 import '../../restaurants/types.dart';
 import '../api.dart';

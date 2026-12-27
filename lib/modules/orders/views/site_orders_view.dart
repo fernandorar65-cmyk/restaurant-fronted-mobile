@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
@@ -252,7 +252,7 @@ class _SiteOrdersViewState extends State<SiteOrdersView> {
 
   Widget _buildHeader(RestaurantSite restaurant) {
     return SitePageHeader(
-      restaurant: restaurant,
+      siteName: restaurant.name,
       section: 'Gestión de pedidos',
       title: 'Gestión de pedidos',
       description: 'Sigue cada comanda desde que llega hasta que se entrega. En el tablero, avanza cada tarjeta al paso siguiente con su botón.',

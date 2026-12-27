@@ -8,7 +8,7 @@ import '../../../core/utils/time.dart';
 import '../../../widgets/base/status_badge.dart';
 import '../order_status_labels.dart';
 import '../site_accounts_controller.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Cuenta de una mesa en la lista: estado, tiempo de espera y saldos.
 class SiteAccountCard extends StatelessWidget {

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:restaurant_fronted_mobile/core/errors/app_errors.dart';
-import 'package:restaurant_fronted_mobile/modules/payments/customer_account_controller.dart';
+import 'package:restaurant_fronted_mobile/modules/orders/customer_account_controller.dart';
 
 import 'customer_account_test_support.dart';
 

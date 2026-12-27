@@ -4,10 +4,10 @@ import '../../core/config/env.dart';
 import '../../core/http/http_client.dart';
 import '../orders/api.dart' as orders_api;
 import '../orders/types.dart';
-import 'api.dart' as restaurants_api;
+import '../restaurants/api.dart' as restaurants_api;
 import 'qr_token.dart';
 import 'site_tables_summary.dart';
-import 'types.dart';
+import '../restaurants/types.dart';
 
 /// Valor de los filtros de piso y de estado que muestra todas las mesas.
 const String allTablesFilter = 'all';

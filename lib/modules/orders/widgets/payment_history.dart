@@ -8,7 +8,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/status_badge.dart';
 import '../../payments/api.dart' show nextPaymentStatuses, paymentMethodLabel, paymentStatusLabel, paymentStatusTone;
 import '../../payments/types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Pagos registrados de la cuenta y sus cambios de estado.
 class PaymentHistory extends StatelessWidget {

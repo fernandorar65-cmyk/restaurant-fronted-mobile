@@ -3,9 +3,10 @@ import 'package:flutter/foundation.dart';
 import '../../core/errors/app_errors.dart';
 import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
-import '../payments/account.dart';
+import 'account.dart';
 import '../payments/api.dart' as payments_api;
 import '../payments/types.dart';
+import 'account_api.dart' as account_api;
 import 'api.dart' as orders_api;
 import 'types.dart';
 
@@ -16,8 +17,8 @@ typedef PaymentScope = String;
 class AccountApi {
   const AccountApi({
     this.fetchPayments = payments_api.fetchPaymentsByAttention,
-    this.createPayment = payments_api.createPayment,
-    this.updatePaymentStatus = payments_api.updatePaymentStatus,
+    this.createPayment = account_api.createPayment,
+    this.updatePaymentStatus = account_api.updatePaymentStatus,
     this.closeAttention = orders_api.closeAttention,
     this.cancelAttention = orders_api.cancelAttention,
   });

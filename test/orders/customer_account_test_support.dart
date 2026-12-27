@@ -1,9 +1,9 @@
 import 'package:restaurant_fronted_mobile/modules/orders/types.dart';
-import 'package:restaurant_fronted_mobile/modules/payments/customer_account_controller.dart';
+import 'package:restaurant_fronted_mobile/modules/orders/customer_account_controller.dart';
 import 'package:restaurant_fronted_mobile/modules/payments/types.dart';
 import 'package:restaurant_fronted_mobile/modules/restaurants/types.dart';
 
-import '../orders/account_test_support.dart' show openAttention, orderedProduct;
+import 'account_test_support.dart' show openAttention, orderedProduct;
 
 Payment payment(String id, double amount, {String status = 'paid'}) => Payment(
       id: id,

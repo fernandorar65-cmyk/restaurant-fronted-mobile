@@ -1,7 +1,7 @@
 import '../orders/api.dart' show isAttentionActive;
 import '../orders/order_status_labels.dart' show isBillableProduct;
 import '../orders/types.dart';
-import 'types.dart';
+import '../restaurants/types.dart';
 
 /// Importe de los productos que se cobran en una atención.
 double attentionTotal(AttentionWithProducts attention) =>

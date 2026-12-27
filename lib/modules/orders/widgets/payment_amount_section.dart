@@ -6,9 +6,9 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../widgets/base/draft_text_field.dart';
-import '../../payments/account.dart';
+import '../account.dart';
 import '../account_controller.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Cuánto se cobra: el saldo completo, un monto o productos concretos.
 class PaymentAmountSection extends StatelessWidget {

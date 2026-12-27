@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../widgets/base/base_button.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import 'base_button.dart';
 
 /// Piezas de UI compartidas por las vistas de servicio (pedidos, cuentas, cocina, gastos).
 

@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../widgets/feedback/inline_notice.dart';
 import '../order_ticket_controller.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Platos, importe y tiempo estimado de la comanda, con el aviso de alérgenos.
 class OrderTicketSummary extends StatelessWidget {

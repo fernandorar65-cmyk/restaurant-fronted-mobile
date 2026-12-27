@@ -9,7 +9,7 @@ import '../../../widgets/base/base_button.dart';
 import '../rounds.dart';
 import '../site_orders_controller.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Ronda por confirmar: sus productos se confirman juntos, o uno a uno, o se rechazan con un motivo.
 class IncomingRoundCard extends StatelessWidget {

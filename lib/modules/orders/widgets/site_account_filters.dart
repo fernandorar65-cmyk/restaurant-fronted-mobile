@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../site_accounts_controller.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 const Map<SiteAccountFilter, String> _labels = {
   'active': 'Activas',

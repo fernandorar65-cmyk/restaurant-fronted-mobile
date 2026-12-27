@@ -10,7 +10,7 @@ import '../../../widgets/base/status_badge.dart';
 import '../../orders/order_status_labels.dart';
 import '../../orders/types.dart';
 import '../site_tables_summary.dart';
-import '../types.dart';
+import '../../restaurants/types.dart';
 import 'table_panel.dart';
 
 /// Atención abierta en la mesa seleccionada y sus productos.

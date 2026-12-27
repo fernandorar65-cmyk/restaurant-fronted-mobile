@@ -10,7 +10,7 @@ import '../../payments/api.dart' show paymentMethodLabel;
 import '../account_controller.dart';
 import 'payment_amount_section.dart';
 import 'payment_method_picker.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Registro de un pago: cuánto, cómo y datos opcionales.
 class PaymentForm extends StatelessWidget {

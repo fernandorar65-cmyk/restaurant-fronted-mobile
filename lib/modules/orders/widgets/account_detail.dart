@@ -4,10 +4,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
-import '../../payments/account.dart';
+import '../account.dart';
 import '../order_status_labels.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Consumo de la mesa y sus totales. Los productos descartados se muestran, pero no se cobran.
 class AccountDetail extends StatelessWidget {

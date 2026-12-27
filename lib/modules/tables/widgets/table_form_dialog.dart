@@ -7,8 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
 import '../qr_token.dart';
-import '../site_labels.dart';
-import '../types.dart';
+import '../../restaurants/site_labels.dart';
+import '../../restaurants/types.dart';
 
 /// Alta o edición de una mesa. [onSave] guarda y devuelve un mensaje de error
 /// (la hoja sigue abierta) o null (la hoja se cierra).

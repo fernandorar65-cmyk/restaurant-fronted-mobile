@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:restaurant_fronted_mobile/modules/orders/types.dart';
-import 'package:restaurant_fronted_mobile/modules/restaurants/site_tables_controller.dart';
+import 'package:restaurant_fronted_mobile/modules/tables/site_tables_controller.dart';
 import 'package:restaurant_fronted_mobile/modules/restaurants/types.dart';
 
 Map<String, Object?> tableJson(

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/errors/app_errors.dart';
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -22,7 +22,7 @@ import '../../restaurants/types.dart';
 import '../api.dart';
 import '../rounds.dart';
 import '../types.dart';
-import '../widgets/service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 class _KitchenItem {
   const _KitchenItem({required this.product, required this.tableNumber, required this.since});
@@ -200,7 +200,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
               InlineNotice(message: _site.loadError!)
             else if (restaurant != null) ...[
               SitePageHeader(
-                restaurant: restaurant,
+                siteName: restaurant.name,
                 section: 'Cocina',
                 title: 'Cola de cocina',
                 description:

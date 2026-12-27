@@ -4,12 +4,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:restaurant_fronted_mobile/core/theme/app_theme.dart';
 import 'package:restaurant_fronted_mobile/core/utils/money.dart';
-import 'package:restaurant_fronted_mobile/modules/payments/views/customer_account_view.dart';
+import 'package:restaurant_fronted_mobile/modules/orders/views/customer_account_view.dart';
 import 'package:restaurant_fronted_mobile/stores/diner_store.dart';
 import 'package:restaurant_fronted_mobile/stores/toast_store.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 
-import '../orders/cart_test_support.dart' show resetStorage;
+import 'cart_test_support.dart' show resetStorage;
 import 'customer_account_test_support.dart';
 
 void main() {

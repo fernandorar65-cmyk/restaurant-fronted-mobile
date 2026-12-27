@@ -1,5 +1,5 @@
 import '../../widgets/base/status_badge.dart' show StatusTone;
-import '../auth/permissions.dart';
+import '../../core/permissions.dart';
 import 'types.dart';
 
 const Map<AttentionStatus, String> attentionStatusLabel = {

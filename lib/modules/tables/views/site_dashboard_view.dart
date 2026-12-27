@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
@@ -20,7 +20,7 @@ import '../../../widgets/feedback/confirm.dart';
 import '../../../widgets/feedback/inline_notice.dart';
 import '../../orders/widgets/staff_order_dialog.dart';
 import '../site_tables_controller.dart';
-import '../types.dart';
+import '../../restaurants/types.dart';
 import '../widgets/floor_filters.dart';
 import '../widgets/floor_plan.dart';
 import '../widgets/floors_dialog.dart';
@@ -194,7 +194,7 @@ class _SiteDashboardViewState extends State<SiteDashboardView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SitePageHeader(
-          restaurant: site,
+          siteName: site.name,
           section: 'Gestión de mesas',
           title: 'Gestión de mesas',
           description: 'Plano, estado de las mesas, códigos QR y atenciones abiertas. La ocupación se calcula con los pedidos reales.',

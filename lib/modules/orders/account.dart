@@ -1,9 +1,9 @@
 import 'dart:math';
 
 import '../../core/utils/money.dart';
-import '../orders/order_status_labels.dart';
-import '../orders/types.dart';
+import 'order_status_labels.dart';
 import 'types.dart';
+import '../payments/types.dart';
 
 class ProductBalance {
   const ProductBalance({required this.product, required this.allocated, required this.pending});

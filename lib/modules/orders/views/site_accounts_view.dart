@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
@@ -22,7 +22,7 @@ import '../../restaurants/types.dart';
 import '../site_accounts_controller.dart';
 import '../types.dart';
 import '../widgets/account_dialog.dart';
-import '../widgets/service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 import '../widgets/site_account_card.dart';
 import '../widgets/site_account_filters.dart';
 
@@ -167,7 +167,7 @@ class _SiteAccountsViewState extends State<SiteAccountsView> {
 
     return [
       SitePageHeader(
-        restaurant: restaurant,
+        siteName: restaurant.name,
         section: 'Cuentas',
         title: _showExpenses ? 'Gastos de la sede' : 'Cuentas y cobros',
         description: _showExpenses

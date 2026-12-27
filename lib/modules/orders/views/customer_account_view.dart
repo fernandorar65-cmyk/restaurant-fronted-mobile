@@ -16,12 +16,12 @@ import '../../../widgets/base/status_badge.dart';
 import '../../../widgets/feedback/confirm.dart';
 import '../../../widgets/feedback/diner_notice.dart';
 import '../../../widgets/feedback/inline_notice.dart';
-import '../../orders/order_status_labels.dart';
-import '../../orders/types.dart';
+import '../order_status_labels.dart';
+import '../types.dart';
 import '../customer_account_controller.dart';
 import '../widgets/customer_account_balance.dart';
 import '../widgets/customer_account_consumption.dart';
-import '../widgets/customer_account_payments.dart';
+import '../widgets/customer_account_orders.dart';
 
 /// Cuenta del comensal (/orders/:attentionId/cuenta): saldo, consumo y pagos. Se actualiza cada 8 s.
 class CustomerAccountView extends StatefulWidget {

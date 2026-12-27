@@ -16,7 +16,7 @@ import '../order_ticket_controller.dart';
 import 'order_ticket_lines.dart';
 import 'order_ticket_summary.dart';
 import 'order_ticket_timeline.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Resultado del detalle de comanda: el usuario pidió ver la mesa completa.
 const String openAttentionResult = 'open-attention';

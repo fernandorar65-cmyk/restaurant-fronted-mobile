@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/errors/app_errors.dart';
-import '../payments/account.dart';
+import 'account.dart';
 import '../payments/api.dart' as payments_api;
 import '../payments/types.dart';
 import 'api.dart' as orders_api;

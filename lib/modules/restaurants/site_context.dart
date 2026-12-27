@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 
-import '../modules/restaurants/api.dart';
-import '../modules/restaurants/types.dart';
-import '../router/site_directory.dart';
-import '../stores/session_store.dart';
-import 'http/http_client.dart';
+import 'api.dart';
+import 'types.dart';
+import '../../router/site_directory.dart';
+import '../../stores/session_store.dart';
+import '../../core/http/http_client.dart';
 
 /// Sede de la ruta actual (`/owner/sede/:siteSlug`) para las vistas del portal
 /// (equivale a `useSiteContext`). Traduce el slug al id, fija la sede activa en la

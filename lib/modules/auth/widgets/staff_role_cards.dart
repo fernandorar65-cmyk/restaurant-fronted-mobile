@@ -5,7 +5,7 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time.dart';
 import '../../administration/admin_labels.dart';
-import '../permissions.dart';
+import '../../../core/permissions.dart';
 import '../types.dart';
 import 'profile_card.dart';
 

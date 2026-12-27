@@ -6,7 +6,7 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/base_dialog.dart';
-import '../types.dart';
+import '../../restaurants/types.dart';
 
 /// QR de una mesa sobre fondo blanco (se lee igual en tema oscuro).
 class TableQrCode extends StatelessWidget {

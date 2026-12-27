@@ -12,8 +12,8 @@ import '../../../widgets/base/page_header.dart';
 import '../../../widgets/feedback/diner_notice.dart';
 import '../../orders/api.dart';
 import '../../orders/types.dart';
-import '../api.dart';
-import '../types.dart';
+import '../../restaurants/api.dart';
+import '../../restaurants/types.dart';
 
 enum _Step { checking, error, confirm, wrongTable }
 

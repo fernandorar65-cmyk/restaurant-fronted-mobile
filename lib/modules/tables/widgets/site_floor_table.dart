@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../site_labels.dart';
-import '../types.dart';
+import '../../restaurants/site_labels.dart';
+import '../../restaurants/types.dart';
 
 /// Mesa del plano de sala: un punto por silla alrededor del número.
 class SiteFloorTable extends StatelessWidget {

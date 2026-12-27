@@ -6,7 +6,7 @@ import '../../../core/utils/money.dart';
 import '../../../widgets/base/status_badge.dart';
 import '../order_status_labels.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Resumen de una atención (mesa) en la lista de pedidos.
 class AttentionCard extends StatelessWidget {

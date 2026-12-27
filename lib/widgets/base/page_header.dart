@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../modules/restaurants/types.dart';
 import '../../router/routes.dart';
 
 /// Título de página o de sección en 800 y `heading`. Si [accent] está, se agrega
@@ -72,9 +71,9 @@ class PageHeader extends StatelessWidget {
 
 /// Encabezado de las vistas de una sede: título, contexto y acciones.
 class SitePageHeader extends StatelessWidget {
-  const SitePageHeader({super.key, required this.restaurant, required this.section, required this.title, this.description, this.actions = const []});
+  const SitePageHeader({super.key, required this.siteName, required this.section, required this.title, this.description, this.actions = const []});
 
-  final RestaurantSite restaurant;
+  final String siteName;
   final String section;
   final String title;
   final String? description;
@@ -88,7 +87,7 @@ class SitePageHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${restaurant.name} · $section',
+          '$siteName · $section',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.onSurfaceVariant),

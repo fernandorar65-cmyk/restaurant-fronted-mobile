@@ -7,7 +7,7 @@ import '../../../core/utils/money.dart';
 import '../../menus/types.dart';
 import '../order_ticket_controller.dart';
 import '../types.dart';
-import 'service_ui.dart';
+import '../../../widgets/base/service_ui.dart';
 
 /// Platos de la comanda con su foto, nota e ingredientes.
 class OrderTicketLines extends StatelessWidget {

@@ -4,7 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../site_tables_controller.dart';
-import '../types.dart';
+import '../../restaurants/types.dart';
 import 'site_floor_table.dart';
 
 /// Plano de mesas según los filtros elegidos, agrupado por piso cuando hay varios.

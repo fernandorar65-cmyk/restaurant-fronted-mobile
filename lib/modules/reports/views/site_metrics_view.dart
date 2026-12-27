@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/site_context.dart';
+import '../../restaurants/site_context.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
@@ -138,7 +138,7 @@ class _SiteMetricsViewState extends State<SiteMetricsView> {
 
     return [
       SitePageHeader(
-        restaurant: restaurant,
+        siteName: restaurant.name,
         section: 'Métricas',
         title: 'Métricas operativas',
         description: 'Tiempos de servicio, ventas y comportamiento de la carta, calculados con los pedidos registrados.',
