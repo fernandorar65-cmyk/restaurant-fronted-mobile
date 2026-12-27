@@ -27,9 +27,9 @@ class CheckoutSummary extends StatelessWidget {
     final mode = checkout.mode;
 
     final fulfillmentDetail = switch (mode) {
-      'dine-in' => 'Mesa ${diner.tableCode ?? '—'}',
-      'pickup' => 'Llegada ${checkout.pickup.arrivalTime} · ${checkout.pickup.eatIn ? 'Come en el local' : 'Para llevar'}',
-      'delivery' => checkout.delivery.address,
+      FulfillmentMode.dineIn => 'Mesa ${diner.tableCode ?? '—'}',
+      FulfillmentMode.pickup => 'Llegada ${checkout.pickup.arrivalTime} · ${checkout.pickup.eatIn ? 'Come en el local' : 'Para llevar'}',
+      FulfillmentMode.delivery => checkout.delivery.address,
       _ => '—',
     };
     final divider = Divider(height: 1, thickness: 1, color: c.outlineVariant.withValues(alpha: 0.5));

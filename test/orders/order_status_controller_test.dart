@@ -39,35 +39,35 @@ void main() {
   });
 
   test('resume el estado más relevante e ignora lo que no se cobra', () async {
-    Future<(String, int)> summaryOf(List<String> statuses) async {
+    Future<(String, int)> summaryOf(List<OrderedProductStatus> statuses) async {
       respond = (_) async => detail([for (final (i, status) in statuses.indexed) orderedProduct('p$i', 10, status: status)]);
       await controller.open('atencion');
       return (controller.summary.title, controller.progressStep);
     }
 
-    expect(await summaryOf(['sent']), ('Tu pedido fue recibido', 0));
-    expect(await summaryOf(['sent', 'preparing']), ('Tu pedido está en cocina', 1));
-    expect(await summaryOf(['preparing', 'ready']), ('Tu pedido está listo', 1));
-    expect(await summaryOf(['delivered', 'sent']), ('Tu pedido fue recibido', 1));
-    expect(await summaryOf(['delivered', 'rejected']), ('Tu pedido ya está en la mesa', 2));
-    expect(await summaryOf(['rejected']), ('Aún no hay productos', 0));
+    expect(await summaryOf([OrderedProductStatus.sent]), ('Tu pedido fue recibido', 0));
+    expect(await summaryOf([OrderedProductStatus.sent, OrderedProductStatus.preparing]), ('Tu pedido está en cocina', 1));
+    expect(await summaryOf([OrderedProductStatus.preparing, OrderedProductStatus.ready]), ('Tu pedido está listo', 1));
+    expect(await summaryOf([OrderedProductStatus.delivered, OrderedProductStatus.sent]), ('Tu pedido fue recibido', 1));
+    expect(await summaryOf([OrderedProductStatus.delivered, OrderedProductStatus.rejected]), ('Tu pedido ya está en la mesa', 2));
+    expect(await summaryOf([OrderedProductStatus.rejected]), ('Aún no hay productos', 0));
   });
 
   test('avisa solo de los cambios posteriores a la primera carga', () async {
     respond = (_) async => detail([
-          orderedProduct('a', 1, status: 'sent'),
-          orderedProduct('b', 1, status: 'preparing'),
-          orderedProduct('c', 1, status: 'sent'),
-          orderedProduct('d', 1, status: 'ready'),
+          orderedProduct('a', 1, status: OrderedProductStatus.sent),
+          orderedProduct('b', 1, status: OrderedProductStatus.preparing),
+          orderedProduct('c', 1, status: OrderedProductStatus.sent),
+          orderedProduct('d', 1, status: OrderedProductStatus.ready),
         ]);
     await controller.open('atencion');
     expect(updates, isEmpty);
 
     respond = (_) async => detail([
-          orderedProduct('a', 1, status: 'preparing'),
-          orderedProduct('b', 1, status: 'ready'),
-          orderedProduct('c', 1, status: 'rejected'),
-          orderedProduct('d', 1, status: 'delivered'),
+          orderedProduct('a', 1, status: OrderedProductStatus.preparing),
+          orderedProduct('b', 1, status: OrderedProductStatus.ready),
+          orderedProduct('c', 1, status: OrderedProductStatus.rejected),
+          orderedProduct('d', 1, status: OrderedProductStatus.delivered),
         ]);
     await controller.load();
     await controller.load();
@@ -76,11 +76,11 @@ void main() {
   });
 
   test('el estimado viene del servidor y, si falta, de la carta', () async {
-    respond = (_) async => detail([orderedProduct('lomo', 1, status: 'preparing')]);
+    respond = (_) async => detail([orderedProduct('lomo', 1, status: OrderedProductStatus.preparing)]);
     await controller.open('atencion');
     expect(controller.etaMinutes, 15);
 
-    respond = (_) async => detail([orderedProduct('lomo', 1, status: 'preparing')], readyAt: '2026-01-01T12:12:00Z');
+    respond = (_) async => detail([orderedProduct('lomo', 1, status: OrderedProductStatus.preparing)], readyAt: '2026-01-01T12:12:00Z');
     await controller.load();
     expect(controller.etaMinutes, 7);
 
@@ -127,7 +127,7 @@ void main() {
     });
 
     test('no se guarda una cerrada ni la de otra sede', () async {
-      respond = (_) async => detail([], attention: openAttention.copyWith(status: 'closed'));
+      respond = (_) async => detail([], attention: openAttention.copyWith(status: AttentionStatus.closed));
       await controller.open('atencion');
       expect(controller.isFinished, isTrue);
 
@@ -142,7 +142,7 @@ void main() {
       controller.finishVisit();
       expect(fixture.diner.hasTable, isTrue);
 
-      respond = (_) async => detail([], attention: openAttention.copyWith(status: 'closed'));
+      respond = (_) async => detail([], attention: openAttention.copyWith(status: AttentionStatus.closed));
       await controller.open('atencion');
       controller.finishVisit();
       expect(fixture.diner.hasTable, isFalse);

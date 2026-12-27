@@ -235,7 +235,7 @@ class _SiteDashboardViewState extends State<SiteDashboardView> {
         TableAttentionPanel(
           attention: _tables.attentionOf(number),
           site: site,
-          canManage: canManageOrders && table.status == 'active',
+          canManage: canManageOrders && table.status == TableStatus.active,
           onOpenAttention: (attention) => context.push(Routes.siteOrderDetail(site.slug, attention.id)),
           onManualOrder: () => _openManualOrder(site, number),
         ),

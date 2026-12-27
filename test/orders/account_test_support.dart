@@ -6,11 +6,11 @@ const openAttention = Attention(
   id: 'atencion',
   restaurantId: 'sede',
   tableNumber: '5',
-  status: 'open',
+  status: AttentionStatus.open,
   openedAt: '2026-01-01T12:00:00Z',
 );
 
-OrderedProduct orderedProduct(String id, double price, {String status = 'delivered'}) => OrderedProduct(
+OrderedProduct orderedProduct(String id, double price, {OrderedProductStatus status = OrderedProductStatus.delivered}) => OrderedProduct(
       id: id,
       attentionId: 'atencion',
       restaurantId: 'sede',
@@ -53,9 +53,9 @@ class FakeAccountApi {
         closeAttention: (attention, _) async {
           if (closeError case final error?) throw error;
           closed++;
-          return attention.copyWith(status: 'closed');
+          return attention.copyWith(status: AttentionStatus.closed);
         },
-        cancelAttention: (attention, _, _) async => attention.copyWith(status: 'cancelled'),
+        cancelAttention: (attention, _, _) async => attention.copyWith(status: AttentionStatus.cancelled),
       );
 
   Future<Payment> _create(CreatePaymentPayload payload) async {

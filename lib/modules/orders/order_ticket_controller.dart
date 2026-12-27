@@ -33,10 +33,10 @@ class TicketStep {
 }
 
 const List<(OrderedProductStatus, String)> _steps = [
-  ('sent', 'Pedido'),
-  ('preparing', 'En preparación'),
-  ('ready', 'Listo'),
-  ('delivered', 'Entregado'),
+  (OrderedProductStatus.sent, 'Pedido'),
+  (OrderedProductStatus.preparing, 'En preparación'),
+  (OrderedProductStatus.ready, 'Listo'),
+  (OrderedProductStatus.delivered, 'Entregado'),
 ];
 
 /// Detalle de una comanda: ficha de sus platos y seguimiento.
@@ -98,7 +98,7 @@ class OrderTicketController extends ChangeNotifier {
     final steps = <TicketStep>[];
 
     for (final (index, (status, label)) in _steps.indexed) {
-      final isRequest = status == 'sent';
+      final isRequest = status == OrderedProductStatus.sent;
       final entry = isRequest ? null : _firstEntryTo(status);
       final at = isRequest ? ticket.requestedAt : entry?.changedAt;
       final previousAt = steps.lastOrNull?.at;
@@ -123,7 +123,7 @@ class OrderTicketController extends ChangeNotifier {
         .where((item) =>
             item.entityType == 'orderedProduct' &&
             ids.contains(item.entityId) &&
-            item.toStatus == status &&
+            item.toStatus == status.value &&
             item.changedAt.compareTo(ticket.requestedAt) >= 0)
         .toList()
       ..sort((a, b) => a.changedAt.compareTo(b.changedAt));

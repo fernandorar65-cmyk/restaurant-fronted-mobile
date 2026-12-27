@@ -5,6 +5,7 @@ import 'package:restaurant_fronted_mobile/modules/orders/account_controller.dart
 import 'package:restaurant_fronted_mobile/modules/orders/types.dart';
 
 import 'account_test_support.dart';
+import 'package:restaurant_fronted_mobile/modules/payments/types.dart';
 
 void main() {
   late FakeAccountApi fake;
@@ -36,7 +37,7 @@ void main() {
 
   group('cobro', () {
     test('el saldo completo cierra la cuenta', () async {
-      final controller = await open([orderedProduct('ceviche', 30), orderedProduct('agua', 5, status: 'rejected')]);
+      final controller = await open([orderedProduct('ceviche', 30), orderedProduct('agua', 5, status: OrderedProductStatus.rejected)]);
 
       await controller.registerPayment();
 
@@ -82,7 +83,7 @@ void main() {
       controller.payableProducts.forEach(controller.toggleProduct);
       expect(controller.amountToCharge, 50);
 
-      controller.update(openAttention, [orderedProduct('ceviche', 30), orderedProduct('lomo', 20, status: 'rejected')]);
+      controller.update(openAttention, [orderedProduct('ceviche', 30), orderedProduct('lomo', 20, status: OrderedProductStatus.rejected)]);
       expect(controller.amountToCharge, 30);
     });
 
@@ -103,7 +104,7 @@ void main() {
       final controller = await open([orderedProduct('ceviche', 30)]);
       controller
         ..setExternalReference('123')
-        ..setMethod('cash');
+        ..setMethod(PaymentMethod.cash);
       await controller.registerPayment();
       expect(fake.requests.single.externalReference, isNull);
     });
@@ -115,7 +116,7 @@ void main() {
       expect(controller.account.remaining, 30);
       expect(fake.closed, 0);
 
-      await controller.changePaymentStatus(controller.payments.single, 'paid');
+      await controller.changePaymentStatus(controller.payments.single, PaymentStatus.paid);
       expect(fake.closed, 1);
     });
   });
@@ -242,7 +243,7 @@ void main() {
 
   group('cierre y cancelación', () {
     test('sin consumo se puede cerrar sin cargo', () async {
-      final controller = await open([orderedProduct('ceviche', 30, status: 'rejected')]);
+      final controller = await open([orderedProduct('ceviche', 30, status: OrderedProductStatus.rejected)]);
       expect(controller.canClose, isTrue);
       expect(controller.canRegisterPayment, isFalse);
     });

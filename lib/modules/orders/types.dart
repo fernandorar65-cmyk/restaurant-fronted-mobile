@@ -1,7 +1,21 @@
 import '../../core/utils/json.dart';
 
-/// 'open' | 'account-requested' | 'closed' | 'cancelled'
-typedef AttentionStatus = String;
+enum AttentionStatus with JsonEnum {
+  open('open', apiValue: 'OPEN'),
+  accountRequested('account-requested', apiValue: 'BILL_REQUESTED'),
+  closed('closed', apiValue: 'CLOSED'),
+  cancelled('cancelled', apiValue: 'CANCELLED');
+
+  const AttentionStatus(this.value, {required this.apiValue});
+
+  @override
+  final String value;
+
+  /// Valor del API NestJS.
+  final String apiValue;
+
+  static AttentionStatus? fromApi(Object? raw) => values.where((item) => item.apiValue == raw).firstOrNull;
+}
 
 class Attention {
   const Attention({
@@ -36,7 +50,7 @@ class Attention {
     id: asId(json['id']),
     restaurantId: asId(json['restaurantId']),
     tableNumber: asString(json['tableNumber']),
-    status: asString(json['status'], 'open'),
+    status: asEnumOrNull(AttentionStatus.values, json['status']) ?? AttentionStatus.open,
     openedAt: asString(json['openedAt']),
     closedAt: asStringOrNull(json['closedAt']),
     guestName: asStringOrNull(json['guestName']),
@@ -49,7 +63,7 @@ class Attention {
     'id': id,
     'restaurantId': restaurantId,
     'tableNumber': tableNumber,
-    'status': status,
+    'status': status.value,
     'openedAt': openedAt,
     'closedAt': closedAt,
     'guestName': guestName,
@@ -83,8 +97,19 @@ class Attention {
   );
 }
 
-/// 'sent' | 'preparing' | 'ready' | 'delivered' | 'rejected' | 'cancelled'
-typedef OrderedProductStatus = String;
+enum OrderedProductStatus with JsonEnum {
+  sent('sent'),
+  preparing('preparing'),
+  ready('ready'),
+  delivered('delivered'),
+  rejected('rejected'),
+  cancelled('cancelled');
+
+  const OrderedProductStatus(this.value);
+
+  @override
+  final String value;
+}
 
 class OrderedProduct {
   const OrderedProduct({
@@ -139,7 +164,7 @@ class OrderedProduct {
       quantity: asInt(json['quantity']),
       subtotal: asDouble(json['subtotal']),
       notes: asString(json['notes']),
-      status: asString(json['status'], 'sent'),
+      status: asEnumOrNull(OrderedProductStatus.values, json['status']) ?? OrderedProductStatus.sent,
       rejectionReason: asStringOrNull(json['rejectionReason']),
       requestedAt: requestedAt,
       batchId: json['batchId'] is String ? json['batchId'] as String : 'batch-$attentionId-$requestedAt',
@@ -158,7 +183,7 @@ class OrderedProduct {
     'quantity': quantity,
     'subtotal': subtotal,
     'notes': notes,
-    'status': status,
+    'status': status.value,
     'rejectionReason': rejectionReason,
     'requestedAt': requestedAt,
     'batchId': batchId,

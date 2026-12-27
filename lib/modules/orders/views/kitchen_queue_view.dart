@@ -115,7 +115,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
     final attentions = latest ?? await fetchAttentionsWithProductsBySite(id);
     final preparing = [
       for (final attention in attentions.where(isAttentionActive))
-        for (final product in attention.products.where((product) => product.status == 'preparing')) (product: product, table: attention.tableNumber),
+        for (final product in attention.products.where((product) => product.status == OrderedProductStatus.preparing)) (product: product, table: attention.tableNumber),
     ];
     // Solo el historial de lo que está en preparación, no el de toda la cadena.
     final since = statusSinceMap(await fetchOrderedProductsHistory([for (final item in preparing) item.product.id]));
@@ -147,7 +147,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
     final toast = context.read<ToastStore>();
 
     try {
-      await updateOrderedProductStatus(item.product, 'ready', _staffName);
+      await updateOrderedProductStatus(item.product, OrderedProductStatus.ready, _staffName);
       toast.show('Mesa ${item.tableNumber}: ${item.product.name} listo', tone: 'success');
     } catch (error) {
       if (mounted) setState(() => _actionError = errorMessage(error, 'No se pudo actualizar la comanda.'));

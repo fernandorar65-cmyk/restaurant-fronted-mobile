@@ -59,7 +59,7 @@ class AttentionDialog extends StatefulWidget {
 }
 
 class _AttentionDialogState extends State<AttentionDialog> {
-  ({String productId, String action})? _reasonFor;
+  ({String productId, OrderedProductStatus action})? _reasonFor;
   final _reason = TextEditingController();
   bool _isCancellingAttention = false;
   final _cancelReason = TextEditingController();
@@ -118,7 +118,7 @@ class _AttentionDialogState extends State<AttentionDialog> {
     }
   }
 
-  void _askReason(OrderedProduct product, String action) {
+  void _askReason(OrderedProduct product, OrderedProductStatus action) {
     _reason.clear();
     setState(() => _reasonFor = (productId: product.id, action: action));
   }
@@ -223,10 +223,10 @@ class _AttentionDialogState extends State<AttentionDialog> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               StatusBadge(
-                tone: attentionStatusTone[_attention.status] ?? 'neutral',
-                label: attentionStatusLabel[_attention.status] ?? _attention.status,
+                tone: attentionStatusTone[_attention.status]!,
+                label: attentionStatusLabel[_attention.status]!,
               ),
-              if (_attention.status == 'account-requested')
+              if (_attention.status == AttentionStatus.accountRequested)
                 Text('El comensal solicitó la cuenta', style: AppFonts.label(fontSize: 12, color: c.tertiary)),
               if ((_attention.cancellationReason ?? '').isNotEmpty)
                 Text('Motivo: ${_attention.cancellationReason}', style: TextStyle(fontSize: 12, color: c.error)),
@@ -387,8 +387,8 @@ class _AttentionDialogState extends State<AttentionDialog> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               StatusBadge(
-                tone: orderedProductStatusTone[product.status] ?? 'neutral',
-                label: orderedProductStatusLabel[product.status] ?? product.status,
+                tone: orderedProductStatusTone[product.status]!,
+                label: orderedProductStatusLabel[product.status]!,
               ),
               if (_isActive && !askingReason)
                 Wrap(
@@ -396,9 +396,9 @@ class _AttentionDialogState extends State<AttentionDialog> {
                   runSpacing: 6,
                   children: [
                     if (canManage && canRejectOrderedProduct(product.status))
-                      BaseButton(label: 'Rechazar', variant: 'danger-soft', size: 'sm', onPressed: () => _askReason(product, 'rejected'))
+                      BaseButton(label: 'Rechazar', variant: 'danger-soft', size: 'sm', onPressed: () => _askReason(product, OrderedProductStatus.rejected))
                     else if (canManage && canCancelOrderedProduct(product.status))
-                      BaseButton(label: 'Cancelar', size: 'sm', onPressed: () => _askReason(product, 'cancelled')),
+                      BaseButton(label: 'Cancelar', size: 'sm', onPressed: () => _askReason(product, OrderedProductStatus.cancelled)),
                     if (_canAdvance(session, product) && nextLabel != null)
                       BaseButton(
                         label: nextLabel,
@@ -419,7 +419,7 @@ class _AttentionDialogState extends State<AttentionDialog> {
             const SizedBox(height: 8),
             ReasonBox(
               controller: _reason,
-              label: reasonFor!.action == 'rejected' ? 'Motivo del rechazo' : 'Motivo de la cancelación',
+              label: reasonFor!.action == OrderedProductStatus.rejected ? 'Motivo del rechazo' : 'Motivo de la cancelación',
               hint: 'Ej: producto agotado',
               confirmLabel: 'Confirmar',
               busy: _busyId == product.id,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/fixed_colors.dart';
 import '../../../widgets/base/base_button.dart';
 import '../../restaurants/types.dart';
 
@@ -77,7 +78,7 @@ class _SitePhoto extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(
-            color: const Color(0xFF0F172A),
+            color: PhotoColors.placeholder,
             child: restaurant.imageUrl.isEmpty
                 ? null
                 : Image.network(
@@ -92,7 +93,7 @@ class _SitePhoto extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.bottomCenter,
                 end: Alignment.topCenter,
-                colors: [Color(0xB3000000), Color(0x33000000), Colors.transparent],
+                colors: [PhotoColors.scrimStrong, PhotoColors.scrimSoft, Colors.transparent],
               ),
             ),
           ),
@@ -101,10 +102,10 @@ class _SitePhoto extends StatelessWidget {
             top: 12,
             right: 12,
             child: _OverlayPill(
-              background: const Color(0x99000000),
+              background: PhotoColors.scrimMedium,
               child: Text(
                 restaurant.code,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: AppFonts.sizeXs, fontWeight: FontWeight.w700, color: Colors.white),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: AppFonts.sizeXs, fontWeight: FontWeight.w700, color: PhotoColors.onPhoto),
               ),
             ),
           ),
@@ -115,12 +116,12 @@ class _SitePhoto extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(restaurant.cuisine.toUpperCase(), style: AppFonts.eyebrow(color: const Color(0xFFFCD34D))),
+                Text(restaurant.cuisine.toUpperCase(), style: AppFonts.eyebrow(color: PhotoColors.eyebrow)),
                 Text(
                   restaurant.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppFonts.headline(fontSize: 22, color: Colors.white, height: 1.15),
+                  style: AppFonts.headline(fontSize: 22, color: PhotoColors.onPhoto, height: 1.15),
                 ),
               ],
             ),
@@ -138,8 +139,8 @@ class _SiteBadges extends StatelessWidget {
 
   // Sobre la foto se usan colores fijos (como en el front web): el fondo es siempre oscuro.
   static const Map<RestaurantBadgeTone, (Color, Color)> _badgeColors = {
-    'amber': (Color(0xFFF59E0B), Color(0xFF020617)),
-    'wine': (Color(0xFFB45309), Colors.white),
+    'amber': (PhotoColors.badgeAmber, PhotoColors.onBadgeAmber),
+    'wine': (PhotoColors.badgeWine, PhotoColors.onPhoto),
   };
 
   @override
@@ -162,17 +163,17 @@ class _SiteBadges extends StatelessWidget {
           ),
         ),
         _OverlayPill(
-          background: const Color(0xCC022C22),
+          background: PhotoColors.statusBackground,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(color: Color(0xFF34D399), shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: PhotoColors.statusDot, shape: BoxShape.circle),
               ),
               const SizedBox(width: 6),
-              Text(restaurant.statusLabel, style: AppFonts.label(fontSize: 11, color: const Color(0xFF6EE7B7))),
+              Text(restaurant.statusLabel, style: AppFonts.label(fontSize: 11, color: PhotoColors.statusText)),
             ],
           ),
         ),

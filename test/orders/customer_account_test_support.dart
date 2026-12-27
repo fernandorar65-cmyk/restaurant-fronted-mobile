@@ -5,13 +5,13 @@ import 'package:restaurant_fronted_mobile/modules/restaurants/types.dart';
 
 import 'account_test_support.dart' show openAttention, orderedProduct;
 
-Payment payment(String id, double amount, {String status = 'paid'}) => Payment(
+Payment payment(String id, double amount, {PaymentStatus status = PaymentStatus.paid}) => Payment(
       id: id,
       attentionId: 'atencion',
       orderedProductIds: const [],
       allocations: const [],
       amount: amount,
-      method: 'yape',
+      method: PaymentMethod.yape,
       status: status,
       createdAt: '2026-01-01T13:00:00Z',
       requestId: id,
@@ -23,9 +23,9 @@ class FakeCustomerAccount {
   List<OrderedProduct> products = [
     orderedProduct('Ceviche', 30),
     orderedProduct('Lomo', 20),
-    orderedProduct('Flan', 99, status: 'rejected'),
+    orderedProduct('Flan', 99, status: OrderedProductStatus.rejected),
   ];
-  List<Payment> payments = [payment('p1', 20), payment('p2', 15, status: 'failed')];
+  List<Payment> payments = [payment('p1', 20), payment('p2', 15, status: PaymentStatus.failed)];
   int billRequests = 0;
 
   Object? loadError;
@@ -47,7 +47,7 @@ class FakeCustomerAccount {
         requestBill: (current) async {
           billRequests++;
           if (billError case final error?) throw error;
-          return attention = current.copyWith(status: 'account-requested');
+          return attention = current.copyWith(status: AttentionStatus.accountRequested);
         },
       );
 }

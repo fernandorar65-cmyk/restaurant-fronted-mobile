@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:restaurant_fronted_mobile/core/http/http_client.dart';
+import 'package:restaurant_fronted_mobile/modules/orders/types.dart';
+import 'package:restaurant_fronted_mobile/modules/restaurants/types.dart';
 
 import '../orders/account_test_support.dart' show orderedProduct;
 import 'site_tables_test_support.dart';
@@ -13,7 +15,7 @@ void main() {
       final controller = fake.controller();
       await controller.load('sede');
 
-      expect(controller.tables.map((table) => table.floorStatus), ['available', 'occupied']);
+      expect(controller.tables.map((table) => table.floorStatus), [TableFloorStatus.available, TableFloorStatus.occupied]);
       expect(controller.tables.last.occupiedSeats, 2);
       expect(controller.selectedTable?.number, '2', reason: 'se abre en la primera ocupada');
     });
@@ -25,12 +27,12 @@ void main() {
           tableJson('2', floorStatus: 'reserved'),
           tableJson('3', floorStatus: 'cleaning'),
         ],
-        attentions: [attentionAt('1', status: 'closed')],
+        attentions: [attentionAt('1', status: AttentionStatus.closed)],
       );
       final controller = fake.controller();
       await controller.load('sede');
 
-      expect(controller.tables.map((table) => table.floorStatus), ['available', 'reserved', 'cleaning']);
+      expect(controller.tables.map((table) => table.floorStatus), [TableFloorStatus.available, TableFloorStatus.reserved, TableFloorStatus.cleaning]);
       expect(controller.tables.first.occupiedSeats, 0);
     });
 
@@ -38,12 +40,12 @@ void main() {
       final fake = FakeSiteTablesApi(
         tables: [tableJson('1'), tableJson('2'), tableJson('3', status: 'maintenance')],
         attentions: [
-          attentionAt('1', status: 'account-requested', products: [
+          attentionAt('1', status: AttentionStatus.accountRequested, products: [
             orderedProduct('a', 30),
-            orderedProduct('b', 20, status: 'preparing'),
-            orderedProduct('c', 99, status: 'rejected'),
+            orderedProduct('b', 20, status: OrderedProductStatus.preparing),
+            orderedProduct('c', 99, status: OrderedProductStatus.rejected),
           ]),
-          attentionAt('2', status: 'closed', products: [orderedProduct('d', 50)]),
+          attentionAt('2', status: AttentionStatus.closed, products: [orderedProduct('d', 50)]),
         ],
       );
       final controller = fake.controller();
@@ -148,7 +150,7 @@ void main() {
 
     expect(visible(), [('Planta baja', '1,3'), ('Terraza', '2')]);
 
-    controller.statusFilter = 'occupied';
+    controller.statusFilter = TableFloorStatus.occupied;
     expect(visible(), [('Planta baja', '3')]);
 
     controller.floorFilter = 'p2';
@@ -159,7 +161,7 @@ void main() {
       [controller.floors.first],
       [for (final table in controller.savedTables) table.copyWith(floorId: 'p1')],
     );
-    controller.statusFilter = 'all';
+    controller.statusFilter = null;
     expect(visible(), [(null, '1,2,3')]);
   });
 

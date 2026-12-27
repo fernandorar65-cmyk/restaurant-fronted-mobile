@@ -12,7 +12,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'cart_test_support.dart' show resetStorage;
 import 'site_test_support.dart';
 
-BoardCard _ticket({String status = 'preparing', String? createdBy}) {
+BoardCard _ticket({OrderedProductStatus status = OrderedProductStatus.preparing, String? createdBy}) {
   final products = [siteProduct('ceviche', status: status, price: 30), siteProduct('lomo', status: status, price: 20)];
 
   return BoardCard(
@@ -124,7 +124,7 @@ void main() {
     testWidgets('una comanda entregada no se puede avanzar', (tester) async {
       await pumpSiteView(
         tester,
-        OrderTicketDialog(ticket: _ticket(status: 'delivered'), currency: 'PEN', now: nowMs(), api: _api(), onAdvance: () async {}),
+        OrderTicketDialog(ticket: _ticket(status: OrderedProductStatus.delivered), currency: 'PEN', now: nowMs(), api: _api(), onAdvance: () async {}),
       );
 
       expect(find.text('Ver mesa completa'), findsOneWidget);

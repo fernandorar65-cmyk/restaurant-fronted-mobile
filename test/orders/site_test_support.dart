@@ -33,7 +33,7 @@ const staffUser = AuthUser(
 OrderedProduct siteProduct(
   String id, {
   String batch = 'b1',
-  String status = 'sent',
+  OrderedProductStatus status = OrderedProductStatus.sent,
   double price = 10,
   String requestedAt = '2026-01-01T12:00:00Z',
   String? createdBy,
@@ -57,7 +57,7 @@ OrderedProduct siteProduct(
 AttentionWithProducts siteAttention(
   String id, {
   String table = '1',
-  String status = 'open',
+  AttentionStatus status = AttentionStatus.open,
   String openedAt = '2026-01-01T12:00:00Z',
   String? closedAt,
   String? guestName,

@@ -4,9 +4,6 @@ import '../../core/utils/time.dart';
 import '../../widgets/base/status_badge.dart' show StatusTone;
 import 'types.dart';
 
-const List<PaymentMethod> paymentMethods = ['cash', 'card', 'yape', 'plin', 'transfer', 'other'];
-const List<PaymentStatus> _statuses = ['pending', 'processing', 'paid', 'failed', 'cancelled', 'refunded'];
-
 bool _isIdLike(Object? value) => value is String || value is num;
 
 bool _isPayment(Object? value) {
@@ -21,8 +18,8 @@ bool _isPayment(Object? value) {
   return _isIdLike(value['id']) &&
       _isIdLike(value['attentionId']) &&
       value['amount'] is num &&
-      paymentMethods.contains(value['method']) &&
-      _statuses.contains(value['status']) &&
+      asEnumOrNull(PaymentMethod.values, value['method']) != null &&
+      asEnumOrNull(PaymentStatus.values, value['status']) != null &&
       (payerName == null || payerName is String) &&
       (processedBy == null || processedBy is String) &&
       (externalReference == null || externalReference is String) &&
@@ -73,7 +70,7 @@ Future<Payment> insertPayment(CreatePaymentPayload draft, {required double amoun
 
 /// Cambia el estado sin validar el saldo: usar `updatePaymentStatus` de `orders/account_api.dart`.
 Future<Payment> patchPaymentStatus(String paymentId, PaymentStatus status) async {
-  final payload = await http('/payments/$paymentId', method: 'PATCH', body: {'status': status});
+  final payload = await http('/payments/$paymentId', method: 'PATCH', body: {'status': status.value});
 
   if (!_isPayment(payload)) {
     throw HttpError('No se pudo actualizar el pago.', 500);
@@ -83,48 +80,48 @@ Future<Payment> patchPaymentStatus(String paymentId, PaymentStatus status) async
 }
 
 const Map<PaymentStatus, List<PaymentStatus>> _paymentTransitions = {
-  'pending': ['processing', 'paid', 'failed', 'cancelled'],
-  'processing': ['paid', 'failed', 'cancelled'],
-  'paid': ['refunded'],
-  'failed': [],
-  'cancelled': [],
-  'refunded': [],
+  PaymentStatus.pending: [PaymentStatus.processing, PaymentStatus.paid, PaymentStatus.failed, PaymentStatus.cancelled],
+  PaymentStatus.processing: [PaymentStatus.paid, PaymentStatus.failed, PaymentStatus.cancelled],
+  PaymentStatus.paid: [PaymentStatus.refunded],
+  PaymentStatus.failed: [],
+  PaymentStatus.cancelled: [],
+  PaymentStatus.refunded: [],
 };
 
 List<PaymentStatus> nextPaymentStatuses(PaymentStatus status) => _paymentTransitions[status] ?? const [];
 
 const Map<PaymentMethod, String> paymentMethodLabel = {
-  'cash': 'Efectivo',
-  'card': 'Tarjeta',
-  'transfer': 'Transferencia',
-  'yape': 'Yape',
-  'plin': 'Plin',
-  'other': 'Otro',
+  PaymentMethod.cash: 'Efectivo',
+  PaymentMethod.card: 'Tarjeta',
+  PaymentMethod.transfer: 'Transferencia',
+  PaymentMethod.yape: 'Yape',
+  PaymentMethod.plin: 'Plin',
+  PaymentMethod.other: 'Otro',
 };
 
 const Map<PaymentStatus, String> paymentStatusLabel = {
-  'pending': 'Pendiente',
-  'processing': 'Procesando',
-  'paid': 'Pagado',
-  'failed': 'Fallido',
-  'cancelled': 'Cancelado',
-  'refunded': 'Reembolsado',
+  PaymentStatus.pending: 'Pendiente',
+  PaymentStatus.processing: 'Procesando',
+  PaymentStatus.paid: 'Pagado',
+  PaymentStatus.failed: 'Fallido',
+  PaymentStatus.cancelled: 'Cancelado',
+  PaymentStatus.refunded: 'Reembolsado',
 };
 
 const Map<PaymentStatus, String> paymentStatusBadgeClass = {
-  'pending': 'bg-secondary-container text-on-secondary-container',
-  'processing': 'bg-primary-fixed text-on-primary-fixed',
-  'paid': 'bg-success-container text-on-success-container',
-  'failed': 'bg-error-container text-on-error-container',
-  'cancelled': 'bg-surface-container-high text-on-surface-variant',
-  'refunded': 'bg-tertiary-fixed text-on-tertiary-container',
+  PaymentStatus.pending: 'bg-secondary-container text-on-secondary-container',
+  PaymentStatus.processing: 'bg-primary-fixed text-on-primary-fixed',
+  PaymentStatus.paid: 'bg-success-container text-on-success-container',
+  PaymentStatus.failed: 'bg-error-container text-on-error-container',
+  PaymentStatus.cancelled: 'bg-surface-container-high text-on-surface-variant',
+  PaymentStatus.refunded: 'bg-tertiary-fixed text-on-tertiary-container',
 };
 
 const Map<PaymentStatus, StatusTone> paymentStatusTone = {
-  'pending': 'warning',
-  'processing': 'info',
-  'paid': 'success',
-  'failed': 'danger',
-  'cancelled': 'muted',
-  'refunded': 'neutral',
+  PaymentStatus.pending: 'warning',
+  PaymentStatus.processing: 'info',
+  PaymentStatus.paid: 'success',
+  PaymentStatus.failed: 'danger',
+  PaymentStatus.cancelled: 'muted',
+  PaymentStatus.refunded: 'neutral',
 };

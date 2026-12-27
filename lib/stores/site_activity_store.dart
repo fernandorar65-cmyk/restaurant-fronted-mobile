@@ -92,10 +92,10 @@ class SiteActivityStore extends ChangeNotifier with WidgetsBindingObserver {
         .where(isAttentionActive)
         .expand((attention) => attention.products.map((product) => _TableProduct(product, attention.tableNumber)))
         .toList();
-    final sent = products.where((item) => item.product.status == 'sent').toList();
-    final preparing = products.where((item) => item.product.status == 'preparing').toList();
-    final ready = products.where((item) => item.product.status == 'ready').toList();
-    final accountRequested = attentions.where((attention) => attention.status == 'account-requested').toList();
+    final sent = products.where((item) => item.product.status == OrderedProductStatus.sent).toList();
+    final preparing = products.where((item) => item.product.status == OrderedProductStatus.preparing).toList();
+    final ready = products.where((item) => item.product.status == OrderedProductStatus.ready).toList();
+    final accountRequested = attentions.where((attention) => attention.status == AttentionStatus.accountRequested).toList();
 
     counts = SiteActivityCounts(
       incoming: sent.length,

@@ -5,6 +5,7 @@ import 'package:restaurant_fronted_mobile/core/errors/app_errors.dart';
 import 'package:restaurant_fronted_mobile/modules/orders/customer_account_controller.dart';
 
 import 'customer_account_test_support.dart';
+import 'package:restaurant_fronted_mobile/modules/orders/types.dart';
 
 void main() {
   late FakeCustomerAccount fake;
@@ -51,7 +52,7 @@ void main() {
 
     expect(results, [true, false]);
     expect(fake.billRequests, 1);
-    expect(controller.attention?.status, 'account-requested');
+    expect(controller.attention?.status, AttentionStatus.accountRequested);
   });
 
   test('si falla la solicitud se explica y se puede reintentar', () async {
@@ -75,11 +76,11 @@ void main() {
     gate.complete();
     await polling;
 
-    expect(controller.attention?.status, 'account-requested');
+    expect(controller.attention?.status, AttentionStatus.accountRequested);
   });
 
   test('una atención cerrada ya no se consulta', () async {
-    fake.attention = fake.attention!.copyWith(status: 'closed');
+    fake.attention = fake.attention!.copyWith(status: AttentionStatus.closed);
     await controller.open('atencion');
     expect(controller.isFinished, isTrue);
   });

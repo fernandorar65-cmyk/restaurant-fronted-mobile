@@ -57,7 +57,7 @@ class CustomerAccountController extends ChangeNotifier {
   AccountSummary get account => computeAccount(_products, _payments);
 
   List<OrderedProduct> get discardedProducts =>
-      _products.where((product) => product.status == 'rejected' || product.status == 'cancelled').toList();
+      _products.where((product) => product.status == OrderedProductStatus.rejected || product.status == OrderedProductStatus.cancelled).toList();
 
   String get currency => _site?.currency ?? _defaultCurrency;
 

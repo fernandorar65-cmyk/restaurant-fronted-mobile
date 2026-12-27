@@ -52,7 +52,7 @@ class TableDetail extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('MESA SELECCIONADA · ${table.code}', style: AppFonts.eyebrow(color: c.onSurfaceVariant)),
-                  OnOffChip(label: tableStatusLabel[table.status] ?? table.status, isOn: table.status == 'active'),
+                  OnOffChip(label: tableStatusLabel[table.status]!, isOn: table.status == TableStatus.active),
                 ],
               ),
               Wrap(

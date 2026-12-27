@@ -37,7 +37,7 @@ class SiteAccountRow {
 
   bool get isActive => orders_api.isAttentionActive(attention);
 
-  bool get isRequested => attention.status == 'account-requested';
+  bool get isRequested => attention.status == AttentionStatus.accountRequested;
 
   bool matches(SiteAccountFilter filter) => switch (filter) {
         'active' => isActive,

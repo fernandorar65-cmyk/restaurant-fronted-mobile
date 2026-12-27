@@ -48,7 +48,7 @@ class _PaymentRow extends StatelessWidget {
         Text(
           [
             formatTime(payment.createdAt, timezone),
-            paymentMethodLabel[payment.method] ?? payment.method,
+            paymentMethodLabel[payment.method]!,
             ?payment.payerName,
           ].join(' · '),
           style: TextStyle(fontSize: AppFonts.sizeMd, color: c.onSurfaceVariant),
@@ -57,8 +57,8 @@ class _PaymentRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             StatusBadge(
-              tone: paymentStatusTone[payment.status] ?? 'neutral',
-              label: paymentStatusLabel[payment.status] ?? payment.status,
+              tone: paymentStatusTone[payment.status]!,
+              label: paymentStatusLabel[payment.status]!,
             ),
             const SizedBox(width: AppSpacing.sm),
             Text(

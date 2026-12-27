@@ -150,8 +150,8 @@ class FulfillmentController extends ChangeNotifier {
     _modesKey = key;
     if (modes.contains(mode)) return;
 
-    final usesTable = _diner.tableCode != null && modes.contains('dine-in');
-    _store.setMode(usesTable ? 'dine-in' : (modes.length == 1 ? modes.first : null));
+    final usesTable = _diner.tableCode != null && modes.contains(FulfillmentMode.dineIn);
+    _store.setMode(usesTable ? FulfillmentMode.dineIn : (modes.length == 1 ? modes.first : null));
   }
 
   @override

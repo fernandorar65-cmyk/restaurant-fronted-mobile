@@ -13,8 +13,8 @@ Payment _payment(String attentionId, double amount) => Payment(
       orderedProductIds: const [],
       allocations: const [],
       amount: amount,
-      method: 'cash',
-      status: 'paid',
+      method: PaymentMethod.cash,
+      status: PaymentStatus.paid,
       payerName: null,
       externalReference: null,
       createdAt: '2026-01-01T13:00:00Z',
@@ -40,11 +40,11 @@ void main() {
   setUp(() {
     fetchError = null;
     attentions = [
-      siteAttention('cerrada-vieja', table: '1', status: 'closed', closedAt: '2026-01-01T14:00:00Z'),
+      siteAttention('cerrada-vieja', table: '1', status: AttentionStatus.closed, closedAt: '2026-01-01T14:00:00Z'),
       siteAttention('abierta', table: '2', products: [siteProduct('p1', price: 30)]),
-      siteAttention('pidio-despues', table: '3', status: 'account-requested', guestName: 'Lucía'),
-      siteAttention('pidio-antes', table: '4', status: 'account-requested', products: [siteProduct('p2', price: 20)]),
-      siteAttention('cerrada-nueva', table: '12', status: 'closed', closedAt: '2026-01-01T15:00:00Z', products: [siteProduct('p3', price: 99)]),
+      siteAttention('pidio-despues', table: '3', status: AttentionStatus.accountRequested, guestName: 'Lucía'),
+      siteAttention('pidio-antes', table: '4', status: AttentionStatus.accountRequested, products: [siteProduct('p2', price: 20)]),
+      siteAttention('cerrada-nueva', table: '12', status: AttentionStatus.closed, closedAt: '2026-01-01T15:00:00Z', products: [siteProduct('p3', price: 99)]),
     ];
   });
 

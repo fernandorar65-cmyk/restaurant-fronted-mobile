@@ -27,14 +27,14 @@ class SiteTablesSummary {
 
     return SiteTablesSummary(
       tables: tables.length,
-      occupied: tables.where((table) => table.floorStatus == 'occupied').length,
-      available: tables.where((table) => table.floorStatus == 'available').length,
-      outOfService: tables.where((table) => table.status != 'active').length,
+      occupied: tables.where((table) => table.floorStatus == TableFloorStatus.occupied).length,
+      available: tables.where((table) => table.floorStatus == TableFloorStatus.available).length,
+      outOfService: tables.where((table) => table.status != TableStatus.active).length,
       seats: tables.fold(0, (sum, table) => sum + table.seats),
       occupiedSeats: tables.fold(0, (sum, table) => sum + table.occupiedSeats),
       openAttentions: active.length,
-      billRequests: active.where((attention) => attention.status == 'account-requested').length,
-      productsInKitchen: active.expand((attention) => attention.products).where((product) => product.status == 'preparing').length,
+      billRequests: active.where((attention) => attention.status == AttentionStatus.accountRequested).length,
+      productsInKitchen: active.expand((attention) => attention.products).where((product) => product.status == OrderedProductStatus.preparing).length,
       openTotal: active.fold(0, (sum, attention) => sum + attentionTotal(attention)),
     );
   }

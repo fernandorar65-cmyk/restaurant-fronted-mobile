@@ -10,7 +10,7 @@ import 'site_test_support.dart';
 
 class _FakeApi {
   List<AttentionWithProducts> attentions = [];
-  final List<(String, String, String?, String?)> updates = [];
+  final List<(String, OrderedProductStatus, String?, String?)> updates = [];
   Object? fetchError;
   Object? updateError;
 
@@ -40,12 +40,12 @@ void main() {
   test('las rondas por confirmar solo incluyen lo enviado en atenciones activas, de la más antigua a la más reciente', () async {
     fake.attentions = [
       siteAttention('a', products: [
-        siteProduct('p1', batch: 'b1', status: 'preparing', requestedAt: '2026-01-01T10:00:00Z'),
+        siteProduct('p1', batch: 'b1', status: OrderedProductStatus.preparing, requestedAt: '2026-01-01T10:00:00Z'),
         siteProduct('p2', batch: 'b2', requestedAt: '2026-01-01T12:00:00Z'),
-        siteProduct('p3', batch: 'b2', status: 'rejected', requestedAt: '2026-01-01T12:00:00Z'),
+        siteProduct('p3', batch: 'b2', status: OrderedProductStatus.rejected, requestedAt: '2026-01-01T12:00:00Z'),
       ]),
       siteAttention('b', table: '2', products: [siteProduct('p4', batch: 'b3', requestedAt: '2026-01-01T11:00:00Z')]),
-      siteAttention('c', status: 'closed', products: [siteProduct('p5', batch: 'b4')]),
+      siteAttention('c', status: AttentionStatus.closed, products: [siteProduct('p5', batch: 'b4')]),
     ];
     final controller = fake.controller();
     await controller.load('sede');
@@ -69,7 +69,7 @@ void main() {
     await controller.confirmRound(controller.incomingRounds.single, onUpdated: (result) => notified = result.updated.length);
 
     expect(notified, 2);
-    expect(fake.updates, [('p1', 'preparing', 'Ana', null), ('p2', 'preparing', 'Ana', null)]);
+    expect(fake.updates, [('p1', OrderedProductStatus.preparing, 'Ana', null), ('p2', OrderedProductStatus.preparing, 'Ana', null)]);
     expect(controller.busyKey, isNull);
   });
 
@@ -91,7 +91,7 @@ void main() {
     await controller.reject(product, ' Agotado ');
     expect(controller.rejectingId, isNull);
     expect(controller.error, isNull);
-    expect(fake.updates.single, ('p1', 'rejected', 'Ana', 'Agotado'));
+    expect(fake.updates.single, ('p1', OrderedProductStatus.rejected, 'Ana', 'Agotado'));
   });
 
   test('el error de una acción sigue visible tras recargar; el de recarga se quita al recuperarse', () async {
@@ -108,7 +108,7 @@ void main() {
 
     fake.updateError = Exception('x');
     await controller.advance(
-      AdvancePayload(key: 'k', tableNumber: '1', products: [siteProduct('p1')], to: 'preparing'),
+      AdvancePayload(key: 'k', tableNumber: '1', products: [siteProduct('p1')], to: OrderedProductStatus.preparing),
       onUpdated: (_) => fail('no debe avisar'),
     );
     await controller.reload();

@@ -89,8 +89,8 @@ class _ProductRow extends StatelessWidget {
             ),
           ),
           StatusBadge(
-            tone: orderedProductStatusTone[product.status] ?? 'neutral',
-            label: orderedProductStatusLabel[product.status] ?? product.status,
+            tone: orderedProductStatusTone[product.status]!,
+            label: orderedProductStatusLabel[product.status]!,
           ),
         ],
       ),

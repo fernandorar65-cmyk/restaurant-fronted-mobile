@@ -7,12 +7,12 @@ import '../order_status_labels.dart';
 import '../types.dart';
 
 const Map<OrderedProductStatus, String> _dinerStatusLabel = {
-  'sent': 'Recibido',
-  'preparing': 'En cocina',
-  'ready': 'Listo',
-  'delivered': 'Entregado',
-  'rejected': 'Rechazado',
-  'cancelled': 'Cancelado',
+  OrderedProductStatus.sent: 'Recibido',
+  OrderedProductStatus.preparing: 'En cocina',
+  OrderedProductStatus.ready: 'Listo',
+  OrderedProductStatus.delivered: 'Entregado',
+  OrderedProductStatus.rejected: 'Rechazado',
+  OrderedProductStatus.cancelled: 'Cancelado',
 };
 
 /// Productos del pedido con su estado, en palabras del comensal.
@@ -54,8 +54,8 @@ class _ProductRow extends StatelessWidget {
     final c = context.colors;
     final billable = isBillableProduct(product.status);
     final (background, foreground) = switch (product.status) {
-      'delivered' => (c.successContainer, c.onSuccessContainer),
-      'preparing' || 'ready' => (c.primaryFixed, c.onPrimaryFixed),
+      OrderedProductStatus.delivered => (c.successContainer, c.onSuccessContainer),
+      OrderedProductStatus.preparing || OrderedProductStatus.ready => (c.primaryFixed, c.onPrimaryFixed),
       _ => (c.surfaceContainer, c.onSurfaceVariant),
     };
 
@@ -79,7 +79,7 @@ class _ProductRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: AppSpacing.xs),
             decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadius.pill)),
             child: Text(
-              _dinerStatusLabel[product.status] ?? product.status,
+              _dinerStatusLabel[product.status]!,
               style: AppFonts.label(fontSize: AppFonts.sizeSm, color: foreground),
             ),
           ),

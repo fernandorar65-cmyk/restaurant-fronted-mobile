@@ -64,7 +64,7 @@ class CheckoutController extends ChangeNotifier {
 
   double get subtotal => cart.subtotal;
 
-  double get deliveryFee => checkout.mode == 'delivery' ? (site?.fulfillment.deliveryFee ?? 0).toDouble() : 0;
+  double get deliveryFee => checkout.mode == FulfillmentMode.delivery ? (site?.fulfillment.deliveryFee ?? 0).toDouble() : 0;
 
   double get total => subtotal + deliveryFee;
 
@@ -122,7 +122,7 @@ class CheckoutController extends ChangeNotifier {
       return 'Esta sede no ofrece esa modalidad.';
     }
 
-    if (mode == 'dine-in') {
+    if (mode == FulfillmentMode.dineIn) {
       final code = diner.tableCode;
       return code != null && code.isNotEmpty ? null : 'Ingresa el código de tu mesa.';
     }
@@ -135,7 +135,7 @@ class CheckoutController extends ChangeNotifier {
       return 'Ingresa un teléfono válido para avisarte.';
     }
 
-    if (mode == 'pickup') {
+    if (mode == FulfillmentMode.pickup) {
       return arrivalSlots.contains(checkout.pickup.arrivalTime) ? null : 'Elige a qué hora llegarás.';
     }
 

@@ -184,7 +184,7 @@ SiteMetrics computeSiteMetrics({
     }
   }
 
-  final closed = periodAttentions.where((attention) => attention.status == 'closed').toList();
+  final closed = periodAttentions.where((attention) => attention.status == AttentionStatus.closed).toList();
   final durations = closed
       .where((attention) => attention.closedAt != null && attention.closedAt!.isNotEmpty)
       .map((attention) => _minutesBetween(attention.openedAt, attention.closedAt ?? attention.openedAt))
@@ -207,7 +207,7 @@ SiteMetrics computeSiteMetrics({
   for (final product in periodProducts) {
     if (isBillableProduct(product.status)) {
       quantities[product.name] = (quantities[product.name] ?? 0) + product.quantity;
-    } else if (product.status == 'rejected') {
+    } else if (product.status == OrderedProductStatus.rejected) {
       final current = rejections.putIfAbsent(product.name, _Rejection.new);
       current.count += product.quantity;
 
@@ -234,7 +234,7 @@ SiteMetrics computeSiteMetrics({
     minutesToDeliver: _average(toDeliver),
     minutesEndToEnd: _average(endToEnd),
     attentionsClosed: closed.length,
-    attentionsCancelled: periodAttentions.where((attention) => attention.status == 'cancelled').length,
+    attentionsCancelled: periodAttentions.where((attention) => attention.status == AttentionStatus.cancelled).length,
     averageAttentionMinutes: _average(durations),
     tableTurnover: tablesUsed == 0 ? null : (closed.length / tablesUsed * 10).roundToDouble() / 10,
     sales: sales,
@@ -256,9 +256,13 @@ class DailyClosingMethodTotal {
   final int count;
 
   factory DailyClosingMethodTotal.fromJson(JsonMap json) =>
-      DailyClosingMethodTotal(method: asString(json['method']), amount: asDouble(json['amount']), count: asInt(json['count']));
+      DailyClosingMethodTotal(
+        method: asEnumOrNull(PaymentMethod.values, json['method']) ?? PaymentMethod.other,
+        amount: asDouble(json['amount']),
+        count: asInt(json['count']),
+      );
 
-  JsonMap toJson() => {'method': method, 'amount': amount, 'count': count};
+  JsonMap toJson() => {'method': method.value, 'amount': amount, 'count': count};
 }
 
 /// Total cobrado por un empleado en el día.
@@ -336,13 +340,13 @@ DailyClosingSummary computeDailyClosing({
   }
 
   final openAttentions =
-      dayAttentions.where((attention) => attention.status == 'open' || attention.status == 'account-requested').toList();
+      dayAttentions.where((attention) => attention.status == AttentionStatus.open || attention.status == AttentionStatus.accountRequested).toList();
 
   return DailyClosingSummary(
     dateKey: dateKey,
     open: openAttentions.length,
-    closed: dayAttentions.where((attention) => attention.status == 'closed').length,
-    cancelled: dayAttentions.where((attention) => attention.status == 'cancelled').length,
+    closed: dayAttentions.where((attention) => attention.status == AttentionStatus.closed).length,
+    cancelled: dayAttentions.where((attention) => attention.status == AttentionStatus.cancelled).length,
     openAttentions: openAttentions,
     totalPaid: roundMoney(paid.fold<double>(0, (sum, payment) => sum + payment.amount)),
     byMethod: byMethod.entries
@@ -353,6 +357,6 @@ DailyClosingSummary computeDailyClosing({
         .map((entry) => DailyClosingEmployeeTotal(name: entry.key, amount: roundMoney(entry.value.amount), count: entry.value.count))
         .toList()
       ..sort((a, b) => b.amount.compareTo(a.amount)),
-    pendingPayments: dayPayments.where((payment) => payment.status == 'pending' || payment.status == 'processing').length,
+    pendingPayments: dayPayments.where((payment) => payment.status == PaymentStatus.pending || payment.status == PaymentStatus.processing).length,
   );
 }

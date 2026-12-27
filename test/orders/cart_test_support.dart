@@ -4,6 +4,7 @@ import 'package:restaurant_fronted_mobile/modules/orders/cart_controller.dart';
 import 'package:restaurant_fronted_mobile/modules/orders/customer_api.dart';
 import 'package:restaurant_fronted_mobile/modules/orders/pending_order.dart';
 import 'package:restaurant_fronted_mobile/modules/orders/types.dart';
+import 'package:restaurant_fronted_mobile/modules/payments/checkout.dart';
 import 'package:restaurant_fronted_mobile/stores/cart_store.dart';
 import 'package:restaurant_fronted_mobile/stores/checkout_store.dart';
 import 'package:restaurant_fronted_mobile/stores/diner_store.dart';
@@ -47,7 +48,7 @@ class CartFixture {
     diner.confirmTable();
     cart.ensureRestaurant('sede');
     checkout.ensureRestaurant('sede');
-    checkout.setMode('dine-in');
+    checkout.setMode(FulfillmentMode.dineIn);
   }
 
   void add(String productId, {int quantity = 1}) =>
@@ -68,7 +69,7 @@ class CartFixture {
               id: 'atencion',
               restaurantId: 'sede',
               tableNumber: '5',
-              status: 'open',
+              status: AttentionStatus.open,
               openedAt: '2026-01-01T12:00:00Z',
             ),
             products: [],

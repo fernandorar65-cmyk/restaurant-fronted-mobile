@@ -61,6 +61,16 @@ bool asBool(Object? value, [bool fallback = false]) {
   return fallback;
 }
 
+/// Enum que se guarda y se envía como texto. `jsonEncode` usa [toJson].
+mixin JsonEnum on Enum {
+  String get value;
+
+  String toJson() => value;
+}
+
+/// Valor de [values] cuyo texto es [raw], o null si no coincide ninguno.
+T? asEnumOrNull<T extends JsonEnum>(List<T> values, Object? raw) => values.where((item) => item.value == raw).firstOrNull;
+
 List<String> asStringList(Object? value) => asList(value).where((item) => item is String || item is num).map((item) => '$item').toList();
 
 /// Codifica un parámetro de query (equivalente a `encodeURIComponent`).

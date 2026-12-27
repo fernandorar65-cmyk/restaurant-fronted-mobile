@@ -15,6 +15,7 @@ import '../../../stores/diner_store.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../api.dart';
 import '../checkout.dart';
+import '../types.dart';
 import '../checkout_controller.dart';
 import '../widgets/checkout_ui.dart';
 import '../widgets/methods/card_payment.dart';
@@ -37,7 +38,7 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
   bool _wasLoading = true;
   bool _processing = false;
 
-  CheckoutMethod? get _method => isCheckoutMethod(widget.method) ? widget.method : null;
+  PaymentMethod? get _method => asCheckoutMethod(widget.method);
 
   String get _title => _method != null ? (paymentMethodLabel[_method] ?? 'Pago') : 'Pago';
 
@@ -87,8 +88,8 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
 
   String _fulfillmentDetail() {
     final store = _checkout.checkout;
-    if (store.mode == 'dine-in') return 'Mesa ${_checkout.diner.tableCode}';
-    if (store.mode == 'pickup') {
+    if (store.mode == FulfillmentMode.dineIn) return 'Mesa ${_checkout.diner.tableCode}';
+    if (store.mode == FulfillmentMode.pickup) {
       return 'Llegada ${store.pickup.arrivalTime} · ${store.pickup.eatIn ? 'Come en el local' : 'Para llevar'}';
     }
     return store.delivery.address;
@@ -97,11 +98,11 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
   String _readyAt() {
     final store = _checkout.checkout;
 
-    if (store.mode == 'pickup') {
+    if (store.mode == FulfillmentMode.pickup) {
       return store.pickup.arrivalTime;
     }
 
-    final minutes = _checkout.prepMinutes + (store.mode == 'delivery' ? 20 : 0);
+    final minutes = _checkout.prepMinutes + (store.mode == FulfillmentMode.delivery ? 20 : 0);
     final date = DateTime.now().add(Duration(minutes: minutes));
     return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
   }
@@ -123,7 +124,11 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
     if (!mounted) return;
     final diner = _checkout.diner;
     final cart = _checkout.cart;
-    final prefix = const {'dine-in': 'M', 'pickup': 'R', 'delivery': 'D'}[mode] ?? 'M';
+    final prefix = switch (mode) {
+      FulfillmentMode.dineIn => 'M',
+      FulfillmentMode.pickup => 'R',
+      FulfillmentMode.delivery => 'D',
+    };
 
     store.setReceipt(
       CheckoutReceipt(
@@ -131,7 +136,7 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
         restaurantName: _checkout.site?.name ?? diner.restaurantName ?? '',
         mode: mode,
         fulfillmentDetail: _fulfillmentDetail(),
-        methodLabel: paymentMethodLabel[method] ?? method,
+        methodLabel: paymentMethodLabel[method]!,
         paymentDetail: paymentDetail,
         items: [for (final item in cart.items) CheckoutReceiptItem(name: item.name, quantity: item.quantity, price: item.price)],
         deliveryFee: _checkout.deliveryFee,
@@ -170,9 +175,9 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
 
     if (_checkout.isLoading || method == null) {
       body = const SkeletonBlock(rows: 4);
-    } else if (method == 'card') {
+    } else if (method == PaymentMethod.card) {
       body = CardPayment(amountLabel: amountLabel, processing: _processing, onPay: _pay);
-    } else if (method == 'yape' || method == 'plin') {
+    } else if (method == PaymentMethod.yape || method == PaymentMethod.plin) {
       body = WalletPayment(
         key: ValueKey(method),
         wallet: method,
@@ -182,7 +187,7 @@ class _PaymentMethodViewState extends State<PaymentMethodView> {
         processing: _processing,
         onPay: _pay,
       );
-    } else if (method == 'transfer') {
+    } else if (method == PaymentMethod.transfer) {
       body = TransferPayment(amountLabel: amountLabel, payeeName: payeeName, processing: _processing, onPay: _pay);
     } else {
       body = CashPayment(amount: _checkout.total, currency: diner.currency, mode: mode, processing: _processing, onPay: _pay);

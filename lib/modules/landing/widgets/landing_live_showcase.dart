@@ -237,7 +237,7 @@ class _LiveCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: const [BoxShadow(color: Color(0x261B1C1D), blurRadius: 24, offset: Offset(0, 8))],
+        boxShadow: AppShadows.floating,
       ),
       child: child,
     );

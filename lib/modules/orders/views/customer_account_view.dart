@@ -126,7 +126,7 @@ class _CustomerAccountViewState extends State<CustomerAccountView> {
             const SizedBox(height: 20),
             InlineNotice(message: message, radius: AppRadius.md),
           ],
-          if (attention.status == 'open') ...[
+          if (attention.status == AttentionStatus.open) ...[
             const SizedBox(height: 20),
             BaseButton(
               label: 'Solicitar la cuenta',
@@ -136,7 +136,7 @@ class _CustomerAccountViewState extends State<CustomerAccountView> {
               loading: _account.isRequesting,
               onPressed: _requestBill,
             ),
-          ] else if (attention.status == 'account-requested') ...[
+          ] else if (attention.status == AttentionStatus.accountRequested) ...[
             const SizedBox(height: 20),
             const _BillRequestedNotice(),
           ],
@@ -174,8 +174,8 @@ class _AccountHeader extends StatelessWidget {
         ),
         StatusBadge(
           size: 'md',
-          tone: attentionStatusTone[attention.status] ?? 'neutral',
-          label: attentionStatusLabel[attention.status] ?? attention.status,
+          tone: attentionStatusTone[attention.status]!,
+          label: attentionStatusLabel[attention.status]!,
         ),
       ],
     );

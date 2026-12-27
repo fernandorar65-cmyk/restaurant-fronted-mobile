@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_dimens.dart';
+import '../../restaurants/types.dart';
 import '../site_tables_controller.dart';
 
-const List<(String, String)> _statusFilters = [
-  (allTablesFilter, 'Todas'),
-  ('occupied', 'Ocupada'),
-  ('available', 'Libre'),
-  ('reserved', 'Reservada'),
-  ('cleaning', 'Limpieza'),
+const List<(TableFloorStatus?, String)> _statusFilters = [
+  (null, 'Todas'),
+  (TableFloorStatus.occupied, 'Ocupada'),
+  (TableFloorStatus.available, 'Libre'),
+  (TableFloorStatus.reserved, 'Reservada'),
+  (TableFloorStatus.cleaning, 'Limpieza'),
 ];
 
 /// Filtros del plano: piso (solo si la sede tiene más de uno) y estado de la mesa.
@@ -45,13 +46,13 @@ class FloorFilters extends StatelessWidget {
   }
 }
 
-class _FilterChips extends StatelessWidget {
+class _FilterChips<T> extends StatelessWidget {
   const _FilterChips({required this.label, required this.options, required this.selected, required this.onSelected});
 
   final String label;
-  final List<(String, String)> options;
-  final String selected;
-  final ValueChanged<String> onSelected;
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
 
   @override
   Widget build(BuildContext context) {

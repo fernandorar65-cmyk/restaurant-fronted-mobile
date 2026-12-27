@@ -22,18 +22,18 @@ class SiteFloorTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final (Color border, Color background, Color foreground) = switch (table.floorStatus) {
-      'occupied' => (c.primary, c.primary, c.onPrimary),
-      'reserved' => (c.tertiary, c.tertiaryFixed, c.onTertiaryContainer),
-      'cleaning' => (c.outline, c.surfaceContainerHigh, c.onSurfaceVariant),
+      TableFloorStatus.occupied => (c.primary, c.primary, c.onPrimary),
+      TableFloorStatus.reserved => (c.tertiary, c.tertiaryFixed, c.onTertiaryContainer),
+      TableFloorStatus.cleaning => (c.outline, c.surfaceContainerHigh, c.onSurfaceVariant),
       _ => (c.outlineVariant, c.surfaceContainerLowest, c.onSurface),
     };
     final total = max(table.seats, 1);
-    final isActive = table.status == 'active';
+    final isActive = table.status == TableStatus.active;
 
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Mesa ${table.number}, ${floorStatusLabel[table.floorStatus] ?? table.floorStatus}, '
+      label: 'Mesa ${table.number}, ${floorStatusLabel[table.floorStatus]!}, '
           '${table.occupiedSeats} de ${table.seats} sillas',
       child: Material(
         color: selected ? c.surfaceContainer : Colors.transparent,
@@ -102,7 +102,7 @@ class SiteFloorTable extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(4)),
                     child: Text(
-                      (tableStatusLabel[table.status] ?? table.status).toUpperCase(),
+                      tableStatusLabel[table.status]!.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppFonts.label(fontSize: 11, color: c.onErrorContainer, letterSpacing: 0.4),

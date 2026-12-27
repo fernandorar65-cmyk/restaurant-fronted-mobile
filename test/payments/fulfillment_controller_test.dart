@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:restaurant_fronted_mobile/modules/payments/checkout.dart';
 import 'package:restaurant_fronted_mobile/modules/payments/checkout_controller.dart' show GeoPoint;
 import 'package:restaurant_fronted_mobile/modules/payments/fulfillment_controller.dart';
 
@@ -33,39 +34,39 @@ void main() {
 
   group('modalidad inicial', () {
     test('conserva la que se eligió en el carrito', () async {
-      fixture.checkout.setMode('delivery');
+      fixture.checkout.setMode(FulfillmentMode.delivery);
       final controller = await load();
-      expect(controller.mode, 'delivery');
+      expect(controller.mode, FulfillmentMode.delivery);
     });
 
     test('la conserva también si la sede no carga, para el reintento', () async {
-      fixture.checkout.setMode('pickup');
+      fixture.checkout.setMode(FulfillmentMode.pickup);
       fixture.isOnline = false;
       final controller = await load();
       expect(controller.options, isNull);
-      expect(controller.mode, 'pickup');
+      expect(controller.mode, FulfillmentMode.pickup);
     });
 
     test('si la sede ya no la ofrece, elige la única disponible', () async {
-      fixture.checkout.setMode('delivery');
+      fixture.checkout.setMode(FulfillmentMode.delivery);
       fixture.modes = ['PICKUP'];
-      expect((await load()).mode, 'pickup');
+      expect((await load()).mode, FulfillmentMode.pickup);
     });
 
     test('sin elección previa usa la mesa si hay código; si no, ninguna', () async {
       expect((await load()).mode, isNull);
       fixture.diner.setTableCode('sede', '12');
-      expect((await load()).mode, 'dine-in');
+      expect((await load()).mode, FulfillmentMode.dineIn);
     });
   });
 
   test('el envío se suma solo en delivery', () async {
     final controller = await load();
 
-    controller.selectMode('pickup');
+    controller.selectMode(FulfillmentMode.pickup);
     expect((controller.subtotal, controller.deliveryFee, controller.total), (20, 0, 20));
 
-    controller.selectMode('delivery');
+    controller.selectMode(FulfillmentMode.delivery);
     expect((controller.subtotal, controller.deliveryFee, controller.total), (20, 5, 25));
     expect(controller.prepMinutes, 35);
   });
@@ -73,7 +74,7 @@ void main() {
   test('no deja pagar por debajo del pedido mínimo y se actualiza al agregar platos', () async {
     final controller = await load();
     controller
-      ..selectMode('delivery')
+      ..selectMode(FulfillmentMode.delivery)
       ..setName('Ana')
       ..setPhone('999 999 999')
       ..setAddress('Av. Siempre Viva 1');
@@ -89,7 +90,7 @@ void main() {
 
   test('el código de mesa se guarda al escribir y se borra al vaciarlo', () async {
     final controller = await load();
-    controller.selectMode('dine-in');
+    controller.selectMode(FulfillmentMode.dineIn);
     expect(controller.validate(), isFalse);
 
     controller.setTableCode('T-04 ');

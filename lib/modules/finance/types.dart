@@ -1,4 +1,5 @@
 import '../../core/utils/json.dart';
+import '../payments/types.dart';
 
 double _number(JsonMap? json, String key, double fallback) {
   final raw = json?[key];
@@ -73,7 +74,13 @@ class RevenueByMethod {
   static const RevenueByMethod zero = RevenueByMethod(card: 0, yape: 0, plin: 0, transfer: 0, cash: 0);
 
   /// Claves en el orden del front web.
-  static const List<String> keys = ['card', 'yape', 'plin', 'transfer', 'cash'];
+  static const List<PaymentMethod> keys = [
+    PaymentMethod.card,
+    PaymentMethod.yape,
+    PaymentMethod.plin,
+    PaymentMethod.transfer,
+    PaymentMethod.cash,
+  ];
 
   final double card;
   final double yape;
@@ -93,13 +100,13 @@ class RevenueByMethod {
     );
   }
 
-  double operator [](String key) => switch (key) {
-        'card' => card,
-        'yape' => yape,
-        'plin' => plin,
-        'transfer' => transfer,
-        'cash' => cash,
-        _ => 0,
+  double operator [](PaymentMethod key) => switch (key) {
+        PaymentMethod.card => card,
+        PaymentMethod.yape => yape,
+        PaymentMethod.plin => plin,
+        PaymentMethod.transfer => transfer,
+        PaymentMethod.cash => cash,
+        PaymentMethod.other => 0,
       };
 
   RevenueByMethod operator +(RevenueByMethod other) => RevenueByMethod(

@@ -156,8 +156,8 @@ class _DinerVisitsViewState extends State<DinerVisitsView> {
                             ),
                             const SizedBox(height: 4),
                             StatusBadge(
-                              tone: attentionStatusTone[visit.status] ?? 'neutral',
-                              label: attentionStatusLabel[visit.status] ?? visit.status,
+                              tone: attentionStatusTone[visit.status]!,
+                              label: attentionStatusLabel[visit.status]!,
                             ),
                           ],
                         ),

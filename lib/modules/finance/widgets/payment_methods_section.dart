@@ -27,7 +27,7 @@ class PaymentMethodsSection extends StatelessWidget {
       for (final (index, key) in RevenueByMethod.keys.indexed)
         if (byMethod[key] > 0)
           (
-            label: paymentMethodLabel[key] ?? key,
+            label: paymentMethodLabel[key]!,
             color: seriesColor(context, index + 1),
             amount: byMethod[key],
             share: summary.shareOfRevenue(byMethod[key]),

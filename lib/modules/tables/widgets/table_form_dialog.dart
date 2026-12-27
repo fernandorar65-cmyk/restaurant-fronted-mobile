@@ -63,7 +63,7 @@ class _TableFormDialogState extends State<TableFormDialog> {
   late final TextEditingController _code = TextEditingController(text: widget.table?.code ?? '');
   late final TextEditingController _seats = TextEditingController(text: '${widget.table?.seats ?? 2}');
   late final TextEditingController _location = TextEditingController(text: widget.table?.location ?? 'Sala principal');
-  late TableStatus _status = widget.table?.status ?? 'active';
+  late TableStatus _status = widget.table?.status ?? TableStatus.active;
   late String _floorId = widget.table?.floorId ?? widget.defaultFloorId ?? (widget.floors.isNotEmpty ? widget.floors.first.id : '');
   String? _formError;
   bool _saving = false;
@@ -101,10 +101,10 @@ class _TableFormDialogState extends State<TableFormDialog> {
           number: trimmed,
           floorId: _floorId,
           code: '',
-          status: 'active',
+          status: TableStatus.active,
           seats: seats,
           occupiedSeats: 0,
-          floorStatus: 'available',
+          floorStatus: TableFloorStatus.available,
           guests: 0,
           tagLabel: 'Nueva',
           tagTone: 'neutral',
@@ -205,7 +205,7 @@ class _TableFormDialogState extends State<TableFormDialog> {
           const SizedBox(height: 16),
           TextField(controller: _location, decoration: const InputDecoration(labelText: 'Zona / nombre')),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
+          DropdownButtonFormField<TableStatus>(
             initialValue: _status,
             decoration: const InputDecoration(
               labelText: 'Estado',
@@ -213,8 +213,8 @@ class _TableFormDialogState extends State<TableFormDialog> {
               helperMaxLines: 2,
             ),
             items: [
-              for (final option in const ['active', 'maintenance', 'inactive'])
-                DropdownMenuItem(value: option, child: Text(tableStatusLabel[option] ?? option)),
+              for (final option in const [TableStatus.active, TableStatus.maintenance, TableStatus.inactive])
+                DropdownMenuItem(value: option, child: Text(tableStatusLabel[option]!)),
             ],
             onChanged: (value) => setState(() => _status = value ?? _status),
           ),

@@ -19,21 +19,14 @@ String createRequestId() {
   return '${raw.substring(0, 8)}-${raw.substring(8, 12)}-${raw.substring(12, 16)}-${raw.substring(16, 20)}-${raw.substring(20)}';
 }
 
-const Map<String, AttentionStatus> _attentionStatus = {
-  'OPEN': 'open',
-  'BILL_REQUESTED': 'account-requested',
-  'CLOSED': 'closed',
-  'CANCELLED': 'cancelled',
-};
-
 const Map<String, OrderedProductStatus> _itemStatus = {
-  'SUBMITTED': 'sent',
-  'CONFIRMED': 'preparing',
-  'IN_PREPARATION': 'preparing',
-  'READY': 'ready',
-  'SERVED': 'delivered',
-  'REJECTED': 'rejected',
-  'CANCELLED': 'cancelled',
+  'SUBMITTED': OrderedProductStatus.sent,
+  'CONFIRMED': OrderedProductStatus.preparing,
+  'IN_PREPARATION': OrderedProductStatus.preparing,
+  'READY': OrderedProductStatus.ready,
+  'SERVED': OrderedProductStatus.delivered,
+  'REJECTED': OrderedProductStatus.rejected,
+  'CANCELLED': OrderedProductStatus.cancelled,
 };
 
 class CustomerAttentionDetail {
@@ -71,7 +64,7 @@ Attention _toAttention(JsonMap json, {required String tableNumber}) => Attention
       id: asId(json['id']),
       restaurantId: asId(json['restaurantId']),
       tableNumber: tableNumber,
-      status: _attentionStatus[asString(json['status'])] ?? 'open',
+      status: AttentionStatus.fromApi(json['status']) ?? AttentionStatus.open,
       openedAt: _iso(json['openedAt']),
       closedAt: asStringOrNull(json['closedAt']),
       customerId: asStringOrNull(json['customerUserId']),
@@ -93,7 +86,7 @@ OrderedProduct _toProduct(JsonMap json, {required String attentionId, required S
     quantity: quantity,
     subtotal: asDouble(json['subtotal'], unitPrice * quantity),
     notes: asString(json['customerNote'], asString(json['notes'])),
-    status: _itemStatus[asString(json['status'])] ?? 'sent',
+    status: _itemStatus[asString(json['status'])] ?? OrderedProductStatus.sent,
     rejectionReason: asStringOrNull(json['rejectionReason']),
     requestedAt: _iso(json['createdAt']).isNotEmpty ? _iso(json['createdAt']) : requestedAt,
     batchId: batchId,

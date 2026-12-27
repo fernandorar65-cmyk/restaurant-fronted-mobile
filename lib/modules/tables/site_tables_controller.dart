@@ -45,7 +45,7 @@ class SiteTablesController extends ChangeNotifier {
   String? _siteId;
   SiteOperation? _operation;
   List<AttentionWithProducts> _attentions = const [];
-  String _statusFilter = allTablesFilter;
+  TableFloorStatus? _statusFilter;
   String _floorFilter = allTablesFilter;
   String? _selectedNumber;
   String? _actionError;
@@ -57,9 +57,10 @@ class SiteTablesController extends ChangeNotifier {
 
   String? get actionError => _actionError;
 
-  String get statusFilter => _statusFilter;
+  /// Estado que se está viendo; null = todos.
+  TableFloorStatus? get statusFilter => _statusFilter;
 
-  set statusFilter(String value) {
+  set statusFilter(TableFloorStatus? value) {
     _statusFilter = value;
     notifyListeners();
   }
@@ -91,12 +92,12 @@ class SiteTablesController extends ChangeNotifier {
     return savedTables.map((table) {
       if (attentions.containsKey(table.number)) {
         return table.copyWith(
-          floorStatus: 'occupied',
+          floorStatus: TableFloorStatus.occupied,
           occupiedSeats: table.occupiedSeats > 0 ? table.occupiedSeats : (table.seats < 2 ? table.seats : 2),
         );
       }
 
-      return table.floorStatus == 'occupied' ? table.copyWith(floorStatus: 'available', occupiedSeats: 0) : table;
+      return table.floorStatus == TableFloorStatus.occupied ? table.copyWith(floorStatus: TableFloorStatus.available, occupiedSeats: 0) : table;
     }).toList();
   }
 
@@ -107,7 +108,7 @@ class SiteTablesController extends ChangeNotifier {
     final visible = tables
         .where((table) =>
             (_floorFilter == allTablesFilter || table.floorId == _floorFilter) &&
-            (_statusFilter == allTablesFilter || table.floorStatus == _statusFilter))
+            (_statusFilter == null || table.floorStatus == _statusFilter))
         .toList();
     final groups = hasFloors && _floorFilter == allTablesFilter
         ? [
@@ -124,7 +125,7 @@ class SiteTablesController extends ChangeNotifier {
   LiveTable? get selectedTable => tables.where((table) => table.number == _selectedNumber).firstOrNull;
 
   /// Mesas cuyo QR sirve hoy: activas y con el QR habilitado.
-  List<LiveTable> get tablesWithQr => savedTables.where((table) => table.status == 'active' && table.qrActive).toList();
+  List<LiveTable> get tablesWithQr => savedTables.where((table) => table.status == TableStatus.active && table.qrActive).toList();
 
   AttentionWithProducts? attentionOf(String tableNumber) => _activeAttentions[tableNumber];
 
@@ -154,7 +155,7 @@ class SiteTablesController extends ChangeNotifier {
 
     _attentions = attentions;
     _setOperation(operation);
-    final firstOccupied = tables.where((table) => table.floorStatus == 'occupied').firstOrNull;
+    final firstOccupied = tables.where((table) => table.floorStatus == TableFloorStatus.occupied).firstOrNull;
     _selectedNumber = firstOccupied?.number ?? savedTables.firstOrNull?.number;
     notifyListeners();
   }

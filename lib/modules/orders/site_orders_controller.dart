@@ -103,7 +103,7 @@ class SiteOrdersController extends ChangeNotifier {
             roundNumber: index + 1,
             requestedAt: round.requestedAt,
             createdBy: round.createdBy,
-            products: round.products.where((product) => product.status == 'sent').toList(),
+            products: round.products.where((product) => product.status == OrderedProductStatus.sent).toList(),
           ),
     ].where((round) => round.products.isNotEmpty).toList();
 
@@ -152,13 +152,13 @@ class SiteOrdersController extends ChangeNotifier {
 
   Future<void> confirmRound(IncomingRound round, {required BulkUpdateListener onUpdated}) => _run(
         round.key,
-        () async => onUpdated(await _api.updateProducts(round.products, 'preparing', _staffName())),
+        () async => onUpdated(await _api.updateProducts(round.products, OrderedProductStatus.preparing, _staffName())),
         errorText: 'No se pudo confirmar la ronda.',
       );
 
   Future<void> confirmProduct(OrderedProduct product) => _run(
         product.id,
-        () => _api.updateProduct(product, 'preparing', _staffName()),
+        () => _api.updateProduct(product, OrderedProductStatus.preparing, _staffName()),
         errorText: 'No se pudo confirmar el producto.',
       );
 
@@ -180,7 +180,7 @@ class SiteOrdersController extends ChangeNotifier {
     await _run(
       product.id,
       () async {
-        await _api.updateProduct(product, 'rejected', _staffName(), trimmed);
+        await _api.updateProduct(product, OrderedProductStatus.rejected, _staffName(), trimmed);
         _rejectingId = null;
       },
       errorText: 'No se pudo rechazar el producto.',

@@ -101,8 +101,8 @@ class _AccountHeader extends StatelessWidget {
           ),
         ),
         StatusBadge(
-          tone: attentionStatusTone[attention.status] ?? 'neutral',
-          label: attentionStatusLabel[attention.status] ?? attention.status,
+          tone: attentionStatusTone[attention.status]!,
+          label: attentionStatusLabel[attention.status]!,
         ),
       ],
     );

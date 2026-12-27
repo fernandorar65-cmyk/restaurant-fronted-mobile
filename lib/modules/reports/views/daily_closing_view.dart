@@ -257,7 +257,7 @@ class _DailyClosingViewState extends State<DailyClosingView> {
         'Por método de pago',
         RankedBars(
           items: [
-            for (final row in summary.byMethod) RankedItem(label: '${paymentLabel[row.method] ?? row.method} (${row.count})', value: row.amount),
+            for (final row in summary.byMethod) RankedItem(label: '${paymentLabel[row.method]} (${row.count})', value: row.amount),
           ],
           format: _money,
           emptyLabel: 'No hubo cobros este día.',

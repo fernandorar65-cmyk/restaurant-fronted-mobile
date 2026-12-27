@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/money.dart';
 import '../../../widgets/base/base_button.dart';
+import '../checkout.dart';
 import '../fulfillment_controller.dart';
 import 'checkout_ui.dart';
 
@@ -21,7 +22,7 @@ class FulfillmentSummaryBar extends StatelessWidget {
         Column(
           children: [
             CheckoutAmountRow(label: 'Productos (${controller.itemCount})', value: money(controller.subtotal)),
-            if (controller.mode == 'delivery') CheckoutAmountRow(label: 'Envío', value: money(controller.deliveryFee)),
+            if (controller.mode == FulfillmentMode.delivery) CheckoutAmountRow(label: 'Envío', value: money(controller.deliveryFee)),
             CheckoutAmountRow(label: 'Total', value: money(controller.total), total: true),
           ],
         ),

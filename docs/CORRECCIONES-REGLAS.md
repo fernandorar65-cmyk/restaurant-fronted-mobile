@@ -23,16 +23,18 @@ Como guía, no como límite estricto: vistas de menos de 300 líneas y métodos 
 
 ## Situación
 
-Medida al terminar la fase 5.
+Medida al terminar la fase 6.
 
 | Medida | Inicio | Ahora | Objetivo |
 | --- | --- | --- | --- |
 | Archivos de más de 500 líneas | 20 | 3 | Ninguna vista ni diálogo |
-| Métodos de más de 100 líneas | 55 | 32 | 0 en los archivos ya corregidos |
+| Métodos de más de 100 líneas | 55 | 31 | 0 en los archivos ya corregidos |
 | Vistas que importan `api.dart` | 32 de 37 | 17 de 37 | 0 |
 | Controllers de pantalla | 1 | 20 | Uno por pantalla con lógica |
-| Colores `Color(0x…)` fuera del tema | 74 | 62 | Solo casos justificados |
-| Tests | 5 | 225 | Carrito, cobros, mesas y finanzas |
+| Colores `Color(0x…)` fuera del tema | 74 | 0 | Solo casos justificados |
+| Tipos `typedef X = String` | 40 | 32 | Los que queden al migrar a NestJS |
+| Ciclos entre módulos | 3 | 0 | 0 |
+| Tests | 5 | 236 | Carrito, cobros, mesas y finanzas |
 
 | Fase | Hechas | Faltan |
 | --- | --- | --- |
@@ -40,8 +42,8 @@ Medida al terminar la fase 5.
 | 2. Carrito | 7 | 0 |
 | 3. Cuenta de mesa | 6 | 0 |
 | 4. Mesas y finanzas | 8 | 0 |
-| 5. Resto de pantallas | 17 | 1 |
-| 6. Arquitectura y tipos | 0 | 12 |
+| 5. Resto de pantallas | 18 | 0 |
+| 6. Arquitectura y tipos | 11 | 1 (depende de la migración a NestJS) |
 
 ---
 
@@ -157,7 +159,7 @@ Errores corregidos en esta fase:
 
 ### 4.1 Mesas
 
-Archivo: [site_dashboard_view.dart](../lib/modules/restaurants/views/site_dashboard_view.dart) (antes 926 líneas, ahora 327).
+Archivo: [site_dashboard_view.dart](../lib/modules/tables/views/site_dashboard_view.dart) (antes 926 líneas, ahora 327).
 
 - [x] Crear `SiteTablesController`: carga, mesas, pisos y códigos QR
 - [x] Extraer selector de pisos, plano de mesas y detalle de la mesa
@@ -206,7 +208,7 @@ Se aplicó el mismo patrón de las fases anteriores. Entre paréntesis, las lín
 - [x] Unificar `InlineAlert` (`service_ui.dart`) con `InlineNotice`: hacían lo mismo con distinto radio
 - [x] `order_ticket_dialog` (446 → 145)
 - [x] `expense_categories_dialog` (402 → 122)
-- [ ] `restaurant_site_card` (249): ninguna pantalla lo usa. Eliminarlo en lugar de dividirlo
+- [x] `restaurant_site_card` (249): eliminado, ninguna pantalla lo usaba
 
 **Informativa, menor prioridad**
 - [x] `restaurant_landing_view` (879 → 85)
@@ -230,41 +232,39 @@ Errores corregidos en esta fase:
 
 ### 6.1 Dependencias
 
-**Problema:** `core/` importa `modules/` y `stores/`, y hay módulos que dependen entre sí en ambos sentidos.
+**Problema:** `core/` importaba `modules/` y `stores/`, y había módulos que dependían entre sí en ambos sentidos.
 
-- [ ] Quitar de `http_client.dart` el import de `auth/storage.dart`: mover `AuthTokens` a `core/`
-- [ ] Mover `site_context.dart` fuera de `core/`, por ejemplo a `modules/restaurants/`
-- [ ] Quitar de `page_header.dart` el import de `restaurants/types.dart`
-- [ ] Romper el ciclo `orders` ↔ `payments`
-- [ ] Romper el ciclo `orders` ↔ `restaurants`
-- [ ] Romper el ciclo `auth` ↔ `administration`
+- [x] Quitar de `http_client.dart` el import de `auth/storage.dart`: `AuthTokens` está en `core/http/auth_tokens.dart`
+- [x] Mover `site_context.dart` fuera de `core/`, a `modules/restaurants/`
+- [x] Quitar de `page_header.dart` el import de `restaurants/types.dart`: recibe `siteName`
+- [x] Romper el ciclo `orders` ↔ `payments`: la cuenta y sus reglas de cobro están en `orders/`; `payments/api.dart` solo hace las llamadas
+- [x] Romper el ciclo `orders` ↔ `restaurants`: la gestión de mesas y la entrada por QR están en el módulo nuevo `tables/`
+- [x] Romper el ciclo `auth` ↔ `administration`: los permisos están en `core/permissions.dart`
 
 ### 6.2 Tipos
 
-**Problema:** 40 tipos son `typedef X = String`. Un estado mal escrito no lo detecta el compilador.
+**Problema:** 40 tipos eran `typedef X = String`. Un estado mal escrito no lo detecta el compilador.
 **Corrección:** usar `enum` con conversión desde y hacia la API, empezando por los más usados.
 
 ```dart
-enum AttentionStatus {
-  open('OPEN'),
-  billRequested('BILL_REQUESTED'),
-  closed('CLOSED'),
-  cancelled('CANCELLED');
-
-  const AttentionStatus(this.apiValue);
-  final String apiValue;
+enum AttentionStatus with JsonEnum {
+  open('open', apiValue: 'OPEN'),
+  accountRequested('account-requested', apiValue: 'BILL_REQUESTED'),
+  …
 }
+
+asEnumOrNull(AttentionStatus.values, json['status']) ?? AttentionStatus.open;
 ```
 
-- [ ] `AttentionStatus` y `OrderedProductStatus`
-- [ ] `PaymentMethod`, `PaymentStatus` y `FulfillmentMode`
-- [ ] Estados de mesas y sedes
-- [ ] El resto, al migrar cada módulo a NestJS
+- [x] `AttentionStatus` y `OrderedProductStatus`
+- [x] `PaymentMethod`, `PaymentStatus` y `FulfillmentMode`. `CheckoutMethod` se eliminó: era el mismo tipo que `PaymentMethod`
+- [x] Estados de mesas y sedes: `TableStatus`, `TableFloorStatus` y `RestaurantOperationalStatus`
+- [ ] El resto (32), al migrar cada módulo a NestJS: los valores cambian con la API nueva y hacerlo antes sería trabajarlos dos veces
 
 ### 6.3 Colores
 
-- [ ] Llevar a `AppColors` los colores de `finance_formats` (16), `restaurant_site_card` (13, si no se elimina) y `directory_site_card` (antes en `dashboard_view`, 12)
-- [ ] Revisar los demás archivos. Pueden quedarse los colores de marcas externas, como Yape o Plin, con nombre propio
+- [x] Llevar al tema los colores de `finance_formats` (`AppColors.series`) y `directory_site_card` (`PhotoColors`)
+- [x] Revisar los demás archivos. Los colores fijos (sobre fotos, tarjeta bancaria, Yape y Plin) tienen nombre en `core/theme/fixed_colors.dart`, y las sombras están en `AppShadows`
 
 ---
 
@@ -274,5 +274,5 @@ enum AttentionStatus {
 - [x] Fase 2. Carrito
 - [x] Fase 3. Cuenta de mesa
 - [x] Fase 4. Mesas y finanzas
-- [ ] Fase 5. Resto de pantallas: solo falta decidir sobre `restaurant_site_card`
-- [ ] Fase 6. Arquitectura y tipos
+- [x] Fase 5. Resto de pantallas
+- [x] Fase 6. Arquitectura y tipos: los tipos restantes se convierten al migrar cada módulo a NestJS

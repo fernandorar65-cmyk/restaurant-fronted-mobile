@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:restaurant_fronted_mobile/core/http/http_client.dart';
 import 'package:restaurant_fronted_mobile/core/theme/app_theme.dart';
 import 'package:restaurant_fronted_mobile/modules/orders/widgets/account_dialog.dart';
+import 'package:restaurant_fronted_mobile/modules/payments/types.dart';
 import 'package:restaurant_fronted_mobile/stores/session_store.dart';
 import 'package:restaurant_fronted_mobile/stores/toast_store.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -90,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.requests.single.amount, 20);
-    expect(fake.requests.single.method, 'yape');
+    expect(fake.requests.single.method, PaymentMethod.yape);
     expect(find.text('HISTORIAL DE PAGOS'), findsOneWidget);
     expect(find.text('Cancelar atención'), findsNothing);
   });

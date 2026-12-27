@@ -11,6 +11,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/feedback/diner_notice.dart';
 import '../../restaurants/types.dart';
+import '../checkout.dart';
 import '../fulfillment_controller.dart';
 import '../widgets/checkout_ui.dart';
 import '../widgets/fulfillment_contact_sections.dart';
@@ -116,10 +117,10 @@ class _FulfillmentForm extends StatelessWidget {
       spacing: AppSpacing.lg,
       children: [
         FulfillmentModeCards(available: controller.availableModes, selected: mode, onSelected: controller.selectMode),
-        if (mode == 'dine-in') FulfillmentTableSection(controller: controller),
-        if (mode == 'pickup' || mode == 'delivery') FulfillmentContactSection(controller: controller),
-        if (mode == 'pickup') FulfillmentPickupSection(controller: controller),
-        if (mode == 'delivery') FulfillmentDeliverySection(controller: controller, options: options),
+        if (mode == FulfillmentMode.dineIn) FulfillmentTableSection(controller: controller),
+        if (mode == FulfillmentMode.pickup || mode == FulfillmentMode.delivery) FulfillmentContactSection(controller: controller),
+        if (mode == FulfillmentMode.pickup) FulfillmentPickupSection(controller: controller),
+        if (mode == FulfillmentMode.delivery) FulfillmentDeliverySection(controller: controller, options: options),
       ],
     );
   }

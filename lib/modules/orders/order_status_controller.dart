@@ -68,9 +68,9 @@ class OrderStatusController extends ChangeNotifier {
   OrderSummary get summary {
     final statuses = _billable.map((product) => product.status).toSet();
 
-    if (statuses.contains('ready')) return (title: 'Tu pedido está listo', text: 'En preparación');
-    if (statuses.contains('preparing')) return (title: 'Tu pedido está en cocina', text: 'En preparación');
-    if (statuses.contains('sent')) return (title: 'Tu pedido fue recibido', text: 'Recibido');
+    if (statuses.contains(OrderedProductStatus.ready)) return (title: 'Tu pedido está listo', text: 'En preparación');
+    if (statuses.contains(OrderedProductStatus.preparing)) return (title: 'Tu pedido está en cocina', text: 'En preparación');
+    if (statuses.contains(OrderedProductStatus.sent)) return (title: 'Tu pedido fue recibido', text: 'Recibido');
     if (statuses.isNotEmpty) return (title: 'Tu pedido ya está en la mesa', text: 'En tu mesa');
     return (title: 'Aún no hay productos', text: 'Elige algo de la carta para empezar.');
   }
@@ -78,8 +78,8 @@ class OrderStatusController extends ChangeNotifier {
   /// Paso alcanzado: 0 recibida, 1 preparando, 2 en la mesa.
   int get progressStep {
     final statuses = _billable.map((product) => product.status);
-    if (statuses.isEmpty || statuses.every((status) => status == 'sent')) return 0;
-    return statuses.every((status) => status == 'delivered') ? 2 : 1;
+    if (statuses.isEmpty || statuses.every((status) => status == OrderedProductStatus.sent)) return 0;
+    return statuses.every((status) => status == OrderedProductStatus.delivered) ? 2 : 1;
   }
 
   /// Minutos que faltan según el servidor o, si no los informa, según la carta. null = sin estimado.
@@ -179,9 +179,9 @@ class OrderStatusController extends ChangeNotifier {
       if (before == product.status) continue;
 
       final update = switch (product.status) {
-        'ready' => OrderUpdate.ready,
-        'rejected' => OrderUpdate.rejected,
-        'preparing' when before == 'sent' => OrderUpdate.confirmed,
+        OrderedProductStatus.ready => OrderUpdate.ready,
+        OrderedProductStatus.rejected => OrderUpdate.rejected,
+        OrderedProductStatus.preparing when before == OrderedProductStatus.sent => OrderUpdate.confirmed,
         _ => null,
       };
       if (update != null) onUpdate(product, update);

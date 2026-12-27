@@ -83,7 +83,7 @@ class CartController extends ChangeNotifier {
   bool get hasUnconfirmedOrder => !isSubmitting && _pendingOrder != null;
 
   /// Con la mesa confirmada va directo a cocina; si no, pasa por el pago.
-  bool get sendsToKitchen => _pendingOrder != null || (checkout.mode == 'dine-in' && diner.isReadyToOrder);
+  bool get sendsToKitchen => _pendingOrder != null || (checkout.mode == FulfillmentMode.dineIn && diner.isReadyToOrder);
 
   MenuProduct? productOf(String productId) => _products[productId];
 
@@ -217,7 +217,7 @@ class CartController extends ChangeNotifier {
   void _ensureMode() {
     final modes = availableModes;
     if (modes.isEmpty || modes.contains(checkout.mode)) return;
-    checkout.setMode(diner.isReadyToOrder && modes.contains('dine-in') ? 'dine-in' : modes.first);
+    checkout.setMode(diner.isReadyToOrder && modes.contains(FulfillmentMode.dineIn) ? FulfillmentMode.dineIn : modes.first);
   }
 
   @override

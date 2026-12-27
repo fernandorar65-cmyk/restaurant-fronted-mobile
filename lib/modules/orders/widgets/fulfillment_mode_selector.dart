@@ -6,9 +6,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../payments/checkout.dart';
 
 const Map<FulfillmentMode, String> _modeLabel = {
-  'dine-in': 'En mesa',
-  'pickup': 'Recojo',
-  'delivery': 'Delivery',
+  FulfillmentMode.dineIn: 'En mesa',
+  FulfillmentMode.pickup: 'Recojo',
+  FulfillmentMode.delivery: 'Delivery',
 };
 
 /// Cómo recibe el pedido el comensal: en mesa, recojo o delivery.
@@ -42,7 +42,7 @@ class FulfillmentModeSelector extends StatelessWidget {
                     constraints: const BoxConstraints(minHeight: 40),
                     child: Center(
                       child: Text(
-                        _modeLabel[mode] ?? mode,
+                        _modeLabel[mode]!,
                         style: AppFonts.label(fontSize: 13, color: selected == mode ? c.onDeep : c.onSurfaceVariant),
                       ),
                     ),
@@ -67,7 +67,7 @@ class FulfillmentModeHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = TextStyle(fontSize: 13, height: 1.4, color: context.colors.onSurfaceVariant);
 
-    if (mode == 'dine-in' && tableNumber != null) {
+    if (mode == FulfillmentMode.dineIn && tableNumber != null) {
       return Text.rich(
         TextSpan(
           style: style,
@@ -82,8 +82,8 @@ class FulfillmentModeHint extends StatelessWidget {
 
     return Text(
       switch (mode) {
-        'pickup' => 'Lo dejamos listo para cuando llegues.',
-        'delivery' => 'Te lo llevamos a tu dirección.',
+        FulfillmentMode.pickup => 'Lo dejamos listo para cuando llegues.',
+        FulfillmentMode.delivery => 'Te lo llevamos a tu dirección.',
         _ => 'Confirma tu mesa para enviar el pedido a cocina.',
       },
       style: style,

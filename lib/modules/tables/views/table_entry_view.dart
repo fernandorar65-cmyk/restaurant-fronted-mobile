@@ -107,12 +107,12 @@ class _TableEntryViewState extends State<TableEntryView> {
         return;
       }
 
-      if (liveTable.status == 'maintenance') {
+      if (liveTable.status == TableStatus.maintenance) {
         _fail('table-maintenance');
         return;
       }
 
-      if (liveTable.status == 'inactive') {
+      if (liveTable.status == TableStatus.inactive) {
         _fail('table-inactive');
         return;
       }

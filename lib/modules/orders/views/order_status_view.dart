@@ -180,13 +180,13 @@ class _OrderStatusViewState extends State<OrderStatusView> {
   }
 
   Widget? _statusNotice(Attention attention) => switch (attention.status) {
-        'account-requested' => const OrderStatusBillRequested(),
-        'closed' => OrderStatusClosed(
+        AttentionStatus.accountRequested => const OrderStatusBillRequested(),
+        AttentionStatus.closed => OrderStatusClosed(
             tableNumber: attention.tableNumber,
             onOpenAccount: () => context.push(Routes.orderAccount(attention.id)),
             onFinish: _finishVisit,
           ),
-        'cancelled' => DinerNotice(
+        AttentionStatus.cancelled => DinerNotice(
             kind: 'attention-closed',
             title: 'Esta atención fue cancelada',
             message: attention.cancellationReason ?? 'Pide ayuda a un mozo si crees que es un error.',

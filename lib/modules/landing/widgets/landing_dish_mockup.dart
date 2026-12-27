@@ -22,7 +22,7 @@ class LandingDishMockup extends StatelessWidget {
           decoration: BoxDecoration(
             color: c.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(AppRadius.xl),
-            boxShadow: const [BoxShadow(color: Color(0x261B1C1D), blurRadius: 32, offset: Offset(0, 12))],
+            boxShadow: AppShadows.mockup,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

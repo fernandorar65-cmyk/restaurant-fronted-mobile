@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_dimens.dart';
+import '../types.dart';
 
 /// Piezas visuales comunes a las pantallas del checkout del comensal.
 
 /// Ícono de cada método de pago del checkout (la web usa trazos heroicons).
-IconData checkoutMethodIcon(String method) => switch (method) {
-      'card' => Icons.credit_card_rounded,
-      'yape' || 'plin' => Icons.smartphone_rounded,
-      'transfer' => Icons.account_balance_outlined,
-      'cash' => Icons.payments_outlined,
-      _ => Icons.payment_rounded,
+IconData checkoutMethodIcon(PaymentMethod method) => switch (method) {
+      PaymentMethod.card => Icons.credit_card_rounded,
+      PaymentMethod.yape || PaymentMethod.plin => Icons.smartphone_rounded,
+      PaymentMethod.transfer => Icons.account_balance_outlined,
+      PaymentMethod.cash => Icons.payments_outlined,
+      PaymentMethod.other => Icons.payment_rounded,
     };
 
 /// Tarjeta blanca con borde suave (`rounded-2xl bg-surface-container-lowest ring-1`).
@@ -146,7 +148,7 @@ class CheckoutActionBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surfaceContainerLowest,
         border: Border(top: BorderSide(color: c.outlineVariant.withValues(alpha: 0.3))),
-        boxShadow: const [BoxShadow(color: Color(0x141B1C1D), blurRadius: 24, offset: Offset(0, -4))],
+        boxShadow: AppShadows.bottomBar,
       ),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(

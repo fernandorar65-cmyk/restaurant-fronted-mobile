@@ -51,7 +51,7 @@ Map<String, Object?> operationJson(List<Map<String, Object?>> tables) => {
       'tables': tables,
     };
 
-AttentionWithProducts attentionAt(String tableNumber, {String status = 'open', List<OrderedProduct> products = const []}) =>
+AttentionWithProducts attentionAt(String tableNumber, {AttentionStatus status = AttentionStatus.open, List<OrderedProduct> products = const []}) =>
     AttentionWithProducts(
       id: 'atencion-$tableNumber',
       restaurantId: 'sede',

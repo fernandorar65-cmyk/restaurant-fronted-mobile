@@ -9,7 +9,7 @@ import 'package:restaurant_fronted_mobile/modules/restaurants/types.dart';
 
 import '../support/fake_backend.dart';
 
-const _draft = RestaurantDraft(name: 'Nueva', address: '', currency: 'PEN', timezone: 'America/Lima', status: 'active');
+const _draft = RestaurantDraft(name: 'Nueva', address: '', currency: 'PEN', timezone: 'America/Lima', status: RestaurantOperationalStatus.active);
 
 void main() {
   late List<RestaurantSite> sites;

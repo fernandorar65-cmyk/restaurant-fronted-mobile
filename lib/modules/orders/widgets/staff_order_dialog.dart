@@ -112,8 +112,8 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
   bool _hasOpenAttention(LiveTable table) => _activeAttentions.any((item) => item.tableNumber == table.number);
 
   String _tableStateLabel(LiveTable table) {
-    if (table.status != 'active') {
-      return tableStatusLabel[table.status] ?? table.status;
+    if (table.status != TableStatus.active) {
+      return tableStatusLabel[table.status]!;
     }
 
     return _hasOpenAttention(table) ? 'Ocupada' : 'Libre';
@@ -121,7 +121,7 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
 
   String _tableOptionLabel(LiveTable table) {
     final open = _hasOpenAttention(table);
-    final status = table.status == 'active' ? '' : ' · ${tableStatusLabel[table.status] ?? table.status}';
+    final status = table.status == TableStatus.active ? '' : ' · ${tableStatusLabel[table.status]!}';
     return 'Mesa ${table.number}${open ? ' · atención abierta' : ''}$status';
   }
 
@@ -374,7 +374,7 @@ class _StaffOrderDialogState extends State<StaffOrderDialog> {
   Widget _tableButton(BuildContext context, LiveTable table) {
     final c = context.colors;
     final selected = _tableNumber == table.number;
-    final enabled = table.status == 'active';
+    final enabled = table.status == TableStatus.active;
     final open = _hasOpenAttention(table);
     final (Color background, Color foreground, Color border) = selected
         ? (c.primary, c.onPrimary, c.primary)

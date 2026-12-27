@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/fixed_colors.dart';
 import '../../../router/routes.dart';
 import '../../../widgets/navigation/theme_menu.dart';
 import '../brand.dart';
@@ -197,7 +198,7 @@ class _Hero extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x99000000), Color(0x33000000), Color(0xB3000000)],
+                colors: [PhotoColors.scrimMedium, PhotoColors.scrimSoft, PhotoColors.scrimStrong],
               ),
             ),
           ),
@@ -219,7 +220,7 @@ class _Hero extends StatelessWidget {
                         children: [
                           const AppLogo(size: 36),
                           const SizedBox(width: 10),
-                          Text('RentaSol', style: AppFonts.headline(fontSize: 18, color: Colors.white)),
+                          Text('RentaSol', style: AppFonts.headline(fontSize: 18, color: PhotoColors.onPhoto)),
                         ],
                       ),
                     ),

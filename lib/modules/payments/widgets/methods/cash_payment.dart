@@ -8,9 +8,9 @@ import '../../checkout.dart';
 import '../checkout_ui.dart';
 
 const Map<FulfillmentMode, String> _where = {
-  'dine-in': 'Pagas al personal en tu mesa.',
-  'pickup': 'Pagas en caja cuando llegues al local.',
-  'delivery': 'Pagas al repartidor cuando recibas tu pedido.',
+  FulfillmentMode.dineIn: 'Pagas al personal en tu mesa.',
+  FulfillmentMode.pickup: 'Pagas en caja cuando llegues al local.',
+  FulfillmentMode.delivery: 'Pagas al repartidor cuando recibas tu pedido.',
 };
 
 /// Pago en efectivo al recibir: indica con cuánto paga para llevar el vuelto preparado.

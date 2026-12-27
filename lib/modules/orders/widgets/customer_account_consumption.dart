@@ -84,7 +84,7 @@ class _DiscardedRow extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.md),
         Text(
-          '${orderedProductStatusLabel[product.status] ?? product.status} · no se cobra',
+          '${orderedProductStatusLabel[product.status]!} · no se cobra',
           style: TextStyle(fontSize: AppFonts.sizeMd, color: color),
         ),
       ],

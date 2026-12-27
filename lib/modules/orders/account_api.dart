@@ -38,7 +38,7 @@ Future<Payment> createPayment(CreatePaymentPayload draft) async {
   final (products, payments) = await _fetchAccountData(draft.attentionId);
   final account = computeAccount(products, payments);
 
-  if (draft.status == 'paid' && amount > account.remaining + moneyEpsilon) {
+  if (draft.status == PaymentStatus.paid && amount > account.remaining + moneyEpsilon) {
     throw BusinessRuleError('El monto supera el saldo pendiente de la cuenta.');
   }
 
@@ -73,7 +73,7 @@ Future<Payment> updatePaymentStatus(Payment payment, PaymentStatus status) async
     throw BusinessRuleError('Ese cambio de estado del pago no está permitido.');
   }
 
-  if (status == 'paid') {
+  if (status == PaymentStatus.paid) {
     final (products, payments) = await _fetchAccountData(payment.attentionId);
 
     if (payment.amount > computeAccount(products, payments).remaining + moneyEpsilon) {

@@ -71,7 +71,7 @@ class SiteTableCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${table.location} · ${table.staff} · ${floorStatusLabel[table.floorStatus] ?? table.floorStatus}',
+                      '${table.location} · ${table.staff} · ${floorStatusLabel[table.floorStatus]!}',
                       style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
                     ),
                   ],

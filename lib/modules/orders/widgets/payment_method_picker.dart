@@ -3,10 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../payments/api.dart' show paymentMethodLabel, paymentMethods;
+import '../../payments/api.dart' show paymentMethodLabel;
 import '../../payments/types.dart';
 
-const Map<PaymentMethod, String> _methodIcon = {'cash': '💵', 'card': '💳', 'yape': '📱', 'plin': '📲', 'transfer': '🏦', 'other': '➕'};
+const Map<PaymentMethod, String> _methodIcon = {
+  PaymentMethod.cash: '💵',
+  PaymentMethod.card: '💳',
+  PaymentMethod.yape: '📱',
+  PaymentMethod.plin: '📲',
+  PaymentMethod.transfer: '🏦',
+  PaymentMethod.other: '➕',
+};
 
 /// Métodos de pago que registra el personal, en filas de tres.
 class PaymentMethodPicker extends StatelessWidget {
@@ -22,7 +29,7 @@ class PaymentMethodPicker extends StatelessWidget {
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
         children: [
-          for (final method in paymentMethods)
+          for (final method in PaymentMethod.values)
             SizedBox(
               width: (constraints.maxWidth - AppSpacing.sm * 2) / 3,
               child: _MethodOption(method: method, isSelected: method == selected, onTap: () => onSelect(method)),
@@ -63,7 +70,7 @@ class _MethodOption extends StatelessWidget {
               children: [
                 ExcludeSemantics(child: Text(_methodIcon[method] ?? '', style: const TextStyle(fontSize: 18))),
                 Text(
-                  paymentMethodLabel[method] ?? method,
+                  paymentMethodLabel[method]!,
                   style: AppFonts.label(fontSize: 13, color: isSelected ? c.onPrimaryFixed : c.onSurface),
                 ),
               ],

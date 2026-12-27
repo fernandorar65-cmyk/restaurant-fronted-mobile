@@ -27,7 +27,7 @@ class AccountSummary {
   final List<ProductBalance> products;
 }
 
-bool countsAsPaid(Payment payment) => payment.status == 'paid';
+bool countsAsPaid(Payment payment) => payment.status == PaymentStatus.paid;
 
 AccountSummary computeAccount(List<OrderedProduct> products, List<Payment> payments) {
   final billable = products.where((product) => isBillableProduct(product.status)).toList();

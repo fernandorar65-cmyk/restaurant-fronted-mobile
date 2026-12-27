@@ -56,7 +56,7 @@ class AccountController extends ChangeNotifier {
   String? error;
 
   PaymentScope scope = 'all';
-  PaymentMethod method = 'card';
+  PaymentMethod method = PaymentMethod.card;
   bool isPendingConfirmation = false;
   String amountText = '';
   String payerName = '';
@@ -75,7 +75,7 @@ class AccountController extends ChangeNotifier {
   AccountSummary get account => computeAccount(_products, _payments);
 
   List<OrderedProduct> get discardedProducts =>
-      _products.where((product) => product.status == 'rejected' || product.status == 'cancelled').toList();
+      _products.where((product) => product.status == OrderedProductStatus.rejected || product.status == OrderedProductStatus.cancelled).toList();
 
   List<ProductBalance> get payableProducts => account.products.where((item) => item.pending > moneyEpsilon).toList();
 
@@ -90,7 +90,7 @@ class AccountController extends ChangeNotifier {
 
   bool get canCancel => isActive && account.paid == 0;
 
-  bool get needsReference => method != 'cash';
+  bool get needsReference => method != PaymentMethod.cash;
 
   List<PaymentAllocation> get _paymentAllocations => [
         for (final item in payableProducts)
@@ -232,7 +232,7 @@ class AccountController extends ChangeNotifier {
         allocations: scope == 'products' ? _paymentAllocations : const [],
         amount: amountToCharge,
         method: method,
-        status: isPendingConfirmation ? 'pending' : 'paid',
+        status: isPendingConfirmation ? PaymentStatus.pending : PaymentStatus.paid,
         payerName: _textOrNull(payerName),
         processedByEmployeeName: staffName,
         externalReference: needsReference ? _textOrNull(externalReference) : null,

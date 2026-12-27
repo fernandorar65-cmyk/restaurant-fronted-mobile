@@ -15,12 +15,12 @@ Documentos relacionados:
   - Archivo: [env.dart](../lib/core/config/env.dart).
   - Listo cuando: `flutter run` sin parámetros conecta con la API desplegada, como dice el README.
 - [ ] **Migrar la validación del QR a NestJS.** Usa rutas del mock: `/restaurants/:id`, `/siteOperations` y `/attentions`.
-  - Archivo: [table_entry_view.dart](../lib/modules/restaurants/views/table_entry_view.dart).
+  - Archivo: [table_entry_view.dart](../lib/modules/tables/views/table_entry_view.dart).
   - Endpoint: `GET /api/v1/tables/qr/{token}` (sede, mesa y atención activa).
   - Listo cuando: escanear un QR válido permite confirmar la mesa y enviar un pedido.
 - [ ] **Migrar "Cuenta" del comensal a NestJS.** Lee atención, productos y pagos del mock, pero la atención se crea en NestJS. Incluye la acción "Pedir la cuenta".
   - Endpoints: `GET /api/v1/attentions/:id/bill` y `POST /api/v1/attentions/:id/request-bill`.
-  - Archivo: [customer_account_view.dart](../lib/modules/payments/views/customer_account_view.dart).
+  - Archivo: [customer_account_view.dart](../lib/modules/orders/views/customer_account_view.dart).
   - Listo cuando: la cuenta muestra el pedido recién enviado y el personal recibe la solicitud.
 - [x] **Evitar pedidos duplicados o incompletos.** El carrito guarda una copia exacta del envío con su `requestId` y el reintento la repite, aunque se cierre la app. Mientras no se confirme, el carrito no se puede editar.
   - Archivos: [cart_controller.dart](../lib/modules/orders/cart_controller.dart), [pending_order.dart](../lib/modules/orders/pending_order.dart).

@@ -184,8 +184,8 @@ class _AccountDialogState extends State<AccountDialog> {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        StatusBadge(tone: attentionStatusTone[status] ?? 'neutral', label: attentionStatusLabel[status] ?? status),
-        if (status == 'account-requested')
+        StatusBadge(tone: attentionStatusTone[status]!, label: attentionStatusLabel[status]!),
+        if (status == AttentionStatus.accountRequested)
           Text('El comensal solicitó la cuenta', style: AppFonts.label(fontSize: 12, color: context.colors.tertiary)),
       ],
     );

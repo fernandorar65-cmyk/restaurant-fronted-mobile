@@ -1,5 +1,6 @@
 import 'package:restaurant_fronted_mobile/modules/diners/diner_profile_controller.dart';
 import 'package:restaurant_fronted_mobile/modules/diners/types.dart';
+import 'package:restaurant_fronted_mobile/modules/orders/types.dart';
 import 'package:restaurant_fronted_mobile/stores/diner_store.dart';
 
 const savedProfile = CustomerProfile(
@@ -48,7 +49,7 @@ class FakeDinerProfile {
         currency: 'PEN',
         timezone: null,
         number: '1',
-        status: 'CLOSED',
+        status: AttentionStatus.closed,
         openedAt: '2026-01-01T12:00:00Z',
         total: 10,
       );

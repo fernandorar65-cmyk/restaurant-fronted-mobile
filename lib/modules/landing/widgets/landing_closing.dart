@@ -23,7 +23,7 @@ class LandingCallToAction extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.deep,
           borderRadius: BorderRadius.circular(AppRadius.xl),
-          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6))],
+          boxShadow: AppShadows.action,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

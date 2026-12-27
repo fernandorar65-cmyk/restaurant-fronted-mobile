@@ -62,7 +62,7 @@ class PaymentHistory extends StatelessWidget {
               children: [
                 for (final status in nextStatuses)
                   BaseButton(
-                    label: 'Marcar ${(paymentStatusLabel[status] ?? status).toLowerCase()}',
+                    label: 'Marcar ${paymentStatusLabel[status]!.toLowerCase()}',
                     size: 'sm',
                     disabled: isBusy,
                     onPressed: () => onChangeStatus!(payment, status),
@@ -77,8 +77,8 @@ class PaymentHistory extends StatelessWidget {
 
   Widget _amountRow(BuildContext context, Payment payment) {
     final c = context.colors;
-    final isPaid = payment.status == 'paid';
-    final method = paymentMethodLabel[payment.method] ?? payment.method;
+    final isPaid = payment.status == PaymentStatus.paid;
+    final method = paymentMethodLabel[payment.method]!;
 
     return Row(
       children: [
@@ -112,8 +112,8 @@ class PaymentHistory extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         StatusBadge(
-          tone: paymentStatusTone[payment.status] ?? 'neutral',
-          label: paymentStatusLabel[payment.status] ?? payment.status,
+          tone: paymentStatusTone[payment.status]!,
+          label: paymentStatusLabel[payment.status]!,
         ),
         Text(formatTime(payment.createdAt, timezone), style: style),
         if (payment.processedByEmployeeName != null) Text('· ${payment.processedByEmployeeName}', style: style),

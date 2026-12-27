@@ -21,8 +21,8 @@ class AttentionCard extends StatelessWidget {
     final c = context.colors;
     final billable = attention.products.where((product) => isBillableProduct(product.status)).toList();
     final subtotal = billable.fold<double>(0, (sum, product) => sum + product.subtotal);
-    final pendingCount = billable.where((product) => product.status == 'sent').length;
-    final readyCount = billable.where((product) => product.status == 'ready').length;
+    final pendingCount = billable.where((product) => product.status == OrderedProductStatus.sent).length;
+    final readyCount = billable.where((product) => product.status == OrderedProductStatus.ready).length;
     final summary = billable.map((product) => '${product.quantity}× ${product.name}').join(', ');
 
     return SurfaceCard(
@@ -40,8 +40,8 @@ class AttentionCard extends StatelessWidget {
                 ),
               ),
               StatusBadge(
-                tone: attentionStatusTone[attention.status] ?? 'neutral',
-                label: attentionStatusLabel[attention.status] ?? attention.status,
+                tone: attentionStatusTone[attention.status]!,
+                label: attentionStatusLabel[attention.status]!,
               ),
             ],
           ),

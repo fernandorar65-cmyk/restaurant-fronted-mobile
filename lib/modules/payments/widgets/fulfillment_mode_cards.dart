@@ -6,9 +6,9 @@ import '../../../core/theme/app_theme.dart';
 import '../checkout.dart';
 
 const List<({FulfillmentMode mode, String description, IconData icon})> _modes = [
-  (mode: 'dine-in', description: 'Ya estás en el restaurante', icon: Icons.room_service_outlined),
-  (mode: 'pickup', description: 'Lo dejamos listo para cuando llegues', icon: Icons.schedule_rounded),
-  (mode: 'delivery', description: 'Te lo llevamos a tu dirección', icon: Icons.local_shipping_outlined),
+  (mode: FulfillmentMode.dineIn, description: 'Ya estás en el restaurante', icon: Icons.room_service_outlined),
+  (mode: FulfillmentMode.pickup, description: 'Lo dejamos listo para cuando llegues', icon: Icons.schedule_rounded),
+  (mode: FulfillmentMode.delivery, description: 'Te lo llevamos a tu dirección', icon: Icons.local_shipping_outlined),
 ];
 
 /// Tarjetas para elegir cómo recibir el pedido; las que la sede no ofrece quedan deshabilitadas.
