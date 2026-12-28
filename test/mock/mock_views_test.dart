@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:restaurant_fronted_mobile/app.dart';
 import 'package:restaurant_fronted_mobile/core/config/demo_access.dart';
 import 'package:restaurant_fronted_mobile/core/http/http_client.dart';
+import 'package:restaurant_fronted_mobile/layouts/portal_bottom_bar.dart';
 import 'package:restaurant_fronted_mobile/mock/mock_api_client.dart';
 import 'package:restaurant_fronted_mobile/modules/auth/api.dart';
 import 'package:restaurant_fronted_mobile/modules/auth/types.dart';
@@ -183,6 +184,51 @@ void main() {
     expect(path(), Routes.siteOrders(_slug));
     await _open(tester, Routes.home, 'Sazón del Puerto');
   });
+
+  testWidgets('la barra inferior mueve entre las secciones de la sede', (tester) async {
+    await _loginAndOpenOrders(tester, demoStaffAccounts.first);
+    expect(find.byTooltip('Open navigation menu'), findsNothing);
+
+    for (final (label, route) in [
+      ('Mesas', Routes.siteDashboard(_slug)),
+      ('Cuentas', Routes.siteAccounts(_slug)),
+      ('Menú', Routes.siteMenu(_slug)),
+      ('Pedidos', Routes.siteOrders(_slug)),
+    ]) {
+      await tester.tap(_inBar(label));
+      await _settle(tester);
+      expect(_currentPath(), route);
+    }
+
+    await tester.tap(_inBar('Más'));
+    await _settle(tester);
+    expect(find.text('Mis sedes'), findsOneWidget);
+    await tester.tap(find.text('Insumos'));
+    await _settle(tester);
+    expect(_currentPath(), Routes.siteSupplies(_slug));
+    expect(tester.takeException(), isNull);
+    await _open(tester, Routes.home, 'Sazón del Puerto');
+  });
+
+  testWidgets('la barra inferior solo muestra lo que permite el rol', (tester) async {
+    await _loginAndOpenOrders(tester, demoStaffAccounts[2]);
+    expect(_inBar('Pedidos'), findsOneWidget);
+    expect(_inBar('Menú'), findsOneWidget);
+    expect(_inBar('Mesas'), findsNothing);
+    expect(_inBar('Cuentas'), findsNothing);
+    await _open(tester, Routes.home, 'Sazón del Puerto');
+  });
+}
+
+Finder _inBar(String label) => find.descendant(of: find.byType(PortalBottomBar), matching: find.text(label));
+
+String _currentPath() => GoRouter.of(rootNavigatorKey.currentContext!).routerDelegate.currentConfiguration.uri.path;
+
+Future<void> _loginAndOpenOrders(WidgetTester tester, DemoAccount account) async {
+  final session = SessionStore();
+  session.setSession(await login(LoginPayload(email: account.email, password: account.password)));
+  await _pumpApp(tester, session: session, diner: DinerStore());
+  await _open(tester, Routes.siteOrders(_slug), 'Mesa 02');
 }
 
 /// El inicio no tiene menú lateral: el del avatar lleva a las secciones generales.
