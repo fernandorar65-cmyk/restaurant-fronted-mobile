@@ -40,7 +40,7 @@ String landingRouteFor(AuthUser? user) {
   }
 
   if (_siteLanding.any((item) => user.permissions.contains(item.permission))) {
-    return Routes.dashboard;
+    return Routes.ownerHome;
   }
 
   return Routes.adminHome;

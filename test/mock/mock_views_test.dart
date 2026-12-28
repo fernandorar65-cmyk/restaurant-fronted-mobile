@@ -29,7 +29,7 @@ const _slug = 'sazon-del-puerto';
 
 /// Ruta → texto que solo aparece si la pantalla cargó con datos.
 final Map<String, String> _ownerViews = {
-  Routes.dashboard: 'Sazón del Puerto',
+  Routes.ownerHome: 'Sazón del Puerto',
   Routes.siteDashboard(_slug): '05',
   Routes.siteOrders(_slug): 'Mesa 02',
   Routes.siteAccounts(_slug): 'Mesa 04',
@@ -80,6 +80,7 @@ void main() {
 
     await _pumpApp(tester, session: session, diner: DinerStore());
     await _openAll(tester, _ownerViews);
+    await _openAccountMenuFromHome(tester);
     // Salir del portal hacia el lado del comensal tampoco falla.
     await _open(tester, Routes.home, 'Sazón del Puerto');
   });
@@ -153,6 +154,22 @@ void main() {
     // Sale del portal para que deje de consultar la sede antes de cerrar la app.
     await _open(tester, Routes.home, 'Sazón del Puerto');
   });
+}
+
+/// El inicio no tiene menú lateral: el del avatar lleva a las secciones generales.
+Future<void> _openAccountMenuFromHome(WidgetTester tester) async {
+  await _open(tester, '/owner/home', 'Mis sedes');
+  expect(find.text('2 bajos'), findsNWidgets(2));
+  expect(find.text('Completo'), findsOneWidget);
+  expect(find.textContaining('/10\nmesas'), findsOneWidget);
+  expect(find.byTooltip('Open navigation menu'), findsNothing);
+
+  await tester.tap(find.byTooltip('Mi cuenta'));
+  await _settle(tester);
+  expect(find.text('Administración'), findsOneWidget);
+  await tester.tap(find.text('Finanzas'));
+  await _settle(tester);
+  expect(GoRouter.of(rootNavigatorKey.currentContext!).routerDelegate.currentConfiguration.uri.path, Routes.finance);
 }
 
 /// Con la fuente real, un desborde en el test también lo es en el teléfono.

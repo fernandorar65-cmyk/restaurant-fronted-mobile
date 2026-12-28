@@ -28,7 +28,7 @@ Lista de pantallas de la app y avance de su diseño en Stitch.
 
 - [ ] 1. Iniciar sesión
 - [ ] 2. Registrar restaurante
-- [ ] 3. Directorio de sedes
+- [x] 3. Inicio (Mis sedes)
 - [ ] 4. Gestión de pedidos
 - [ ] 5. Gestión de mesas
 - [ ] 6. Cuentas y cobros (con gastos)

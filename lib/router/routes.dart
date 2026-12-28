@@ -24,7 +24,7 @@ class Routes {
   // ── Restaurante ──
   static const login = '/owner/auth/login';
   static const register = '/owner/auth/register';
-  static const dashboard = '/owner/dashboard';
+  static const ownerHome = '/owner/home';
   static const noAccess = '/owner/sin-acceso';
   static const finance = '/owner/finanzas';
   static String financeSite(String restaurantId) => '/owner/finanzas/$restaurantId';

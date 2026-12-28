@@ -7,7 +7,6 @@ import '../core/config/features.dart';
 import '../layouts/customer_shell.dart';
 import '../layouts/portal_shell.dart';
 import '../modules/administration/views/admin_home_view.dart';
-import '../modules/administration/views/dashboard_view.dart';
 import '../modules/administration/views/employees_view.dart';
 import '../modules/administration/views/inventory_view.dart';
 import '../modules/administration/views/organization_settings_view.dart';
@@ -34,6 +33,7 @@ import '../modules/orders/views/kitchen_queue_view.dart';
 import '../modules/orders/views/order_status_view.dart';
 import '../modules/orders/views/site_accounts_view.dart';
 import '../modules/orders/views/site_orders_view.dart';
+import '../modules/owner_home/views/owner_home_view.dart';
 import '../modules/payments/views/checkout_result_view.dart';
 import '../modules/payments/views/checkout_view.dart';
 import '../modules/orders/views/customer_account_view.dart';
@@ -58,7 +58,7 @@ final GlobalKey<NavigatorState> _portalShellKey = GlobalKey<NavigatorState>(debu
 
 /// Permiso que pide cada ruta del portal (equivale a `meta.permission` / `meta.anyPermission`).
 final List<({RegExp pattern, Permission? permission, List<Permission>? anyPermission})> _portalRules = [
-  (pattern: RegExp(r'^/owner/dashboard$'), permission: null, anyPermission: sitePermissions),
+  (pattern: RegExp(r'^/owner/home$'), permission: null, anyPermission: sitePermissions),
   (pattern: RegExp(r'^/owner/finanzas(/[^/]+)?$'), permission: Permissions.reportsView, anyPermission: null),
   (pattern: RegExp(r'^/owner/sede/[^/]+$'), permission: Permissions.sitesManage, anyPermission: null),
   (pattern: RegExp(r'^/owner/sede/[^/]+/pedidos(/[^/]+)?$'), permission: Permissions.ordersManage, anyPermission: null),
@@ -245,12 +245,14 @@ GoRouter createRouter({required SessionStore session, required DinerStore diner}
       GoRoute(path: '/owner/auth/register', name: 'register', builder: (context, state) => const RegisterView()),
       // ── RESTAURANTE (dueño y personal) ────────────────────────────────
       // Todo el portal vive bajo /owner. Requiere login; cada ruta pide un permiso.
-      GoRoute(path: '/owner', redirect: (context, state) => Routes.dashboard),
+      GoRoute(path: '/owner', redirect: (context, state) => Routes.ownerHome),
+      // Ruta anterior del inicio.
+      GoRoute(path: '/owner/dashboard', redirect: (context, state) => Routes.ownerHome),
       ShellRoute(
         navigatorKey: _portalShellKey,
         builder: (context, state, child) => PortalShell(state: state, child: child),
         routes: [
-          GoRoute(path: '/owner/dashboard', name: 'dashboard', builder: (context, state) => const DashboardView()),
+          GoRoute(path: '/owner/home', name: 'owner-home', builder: (context, state) => const OwnerHomeView()),
           GoRoute(
             path: '/owner/sin-acceso',
             name: 'no-access',

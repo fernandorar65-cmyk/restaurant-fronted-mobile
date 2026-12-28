@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
-/// 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-soft' | 'success' | 'dark'
+/// 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'danger-soft' | 'success' | 'dark'
 typedef ButtonVariant = String;
 
 /// 'sm' | 'md' | 'lg'
@@ -44,6 +44,7 @@ class BaseButton extends StatelessWidget {
     final c = context.colors;
     final (Color background, Color foreground) = switch (variant) {
       'primary' => (c.primary, c.onPrimary),
+      'soft' => (c.soft, c.onSoft),
       'ghost' => (Colors.transparent, c.onSurfaceVariant),
       'danger' => (c.error, c.onError),
       'danger-soft' => (c.errorContainer, c.onErrorContainer),

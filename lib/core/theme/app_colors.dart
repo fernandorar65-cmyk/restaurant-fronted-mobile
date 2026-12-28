@@ -51,6 +51,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.deep,
     required this.onDeep,
     required this.deepAccent,
+    required this.soft,
+    required this.onSoft,
     required this.series,
   });
 
@@ -103,6 +105,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color deep;
   final Color onDeep;
   final Color deepAccent;
+  // Relleno celeste de las acciones secundarias.
+  final Color soft;
+  final Color onSoft;
   // Paleta categórica de los gráficos (`--series-1…8` de main.css), validada para daltonismo.
   final List<Color> series;
 
@@ -153,6 +158,8 @@ class AppColors extends ThemeExtension<AppColors> {
     deep: Color(0xFF0B3549),
     onDeep: Color(0xFFFFFFFF),
     deepAccent: Color(0xFF00CA83),
+    soft: Color(0xFFE3F1FF),
+    onSoft: Color(0xFF0F2430),
     series: [
       Color(0xFF2A78D6),
       Color(0xFFEB6834),
@@ -211,6 +218,8 @@ class AppColors extends ThemeExtension<AppColors> {
     deep: Color(0xFF145A78),
     onDeep: Color(0xFFFFFFFF),
     deepAccent: Color(0xFF7FF5C8),
+    soft: Color(0xFF1E3A4C),
+    onSoft: Color(0xFFDCECF5),
     series: [
       Color(0xFF3987E5),
       Color(0xFFD95926),

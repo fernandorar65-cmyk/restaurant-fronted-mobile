@@ -19,14 +19,31 @@ const List<_Supply> _supplies = [
   (name: 'Envases para llevar', category: 'cleaning', unit: 'caja', stock: 4, minStock: 4, unitCost: 26),
 ];
 
+/// Una sede queda con todo en orden, para ver los dos estados.
+const String _fullyStockedSite = 'sede-2';
+
+List<_Supply> _suppliesOf(String siteId) => siteId != _fullyStockedSite
+    ? _supplies
+    : [
+        for (final supply in _supplies)
+          (
+            name: supply.name,
+            category: supply.category,
+            unit: supply.unit,
+            stock: supply.stock < supply.minStock ? supply.minStock * 2 : supply.stock,
+            minStock: supply.minStock,
+            unitCost: supply.unitCost,
+          ),
+      ];
+
 Map<String, List<JsonMap>> inventoryTables(DateTime now) => {
       'inventoryItems': [
         for (final siteId in activeSiteIds)
-          for (final (index, supply) in _supplies.indexed) _item(siteId, index, supply, now),
+          for (final (index, supply) in _suppliesOf(siteId).indexed) _item(siteId, index, supply, now),
       ],
       'inventoryMovements': [
         for (final siteId in activeSiteIds)
-          for (final (index, supply) in _supplies.indexed) ..._movements(siteId, index, supply, now),
+          for (final (index, supply) in _suppliesOf(siteId).indexed) ..._movements(siteId, index, supply, now),
       ],
     };
 

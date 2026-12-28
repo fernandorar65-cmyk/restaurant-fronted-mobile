@@ -278,21 +278,13 @@ bool _isSiteOperation(Object? value) {
 /// Normaliza pisos y mesas (ver `SiteOperation.fromJson`).
 SiteOperation _toSiteOperation(Object? value) => SiteOperation.fromJson(asMap(value));
 
-Future<SiteOperation?> fetchSiteOperation(String restaurantId) async {
+Future<List<SiteOperation>> fetchSiteOperations() async {
   final payload = await http('/siteOperations');
-
-  if (payload is! List) {
-    return null;
-  }
-
-  for (final item in payload) {
-    if (_isSiteOperation(item) && asId((item as Map)['restaurantId']) == restaurantId) {
-      return _toSiteOperation(item);
-    }
-  }
-
-  return null;
+  return payload is List ? payload.where(_isSiteOperation).map(_toSiteOperation).toList() : const [];
 }
+
+Future<SiteOperation?> fetchSiteOperation(String restaurantId) async =>
+    (await fetchSiteOperations()).where((operation) => operation.restaurantId == restaurantId).firstOrNull;
 
 /// Guarda pisos y mesas juntos (al eliminar un piso, sus mesas pasan a otro).
 Future<SiteOperation> updateSiteOperationFloors(String operationId, List<SiteFloor> floors, List<LiveTable> tables) async {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:restaurant_fronted_mobile/core/theme/app_theme.dart';
-import 'package:restaurant_fronted_mobile/modules/administration/views/dashboard_view.dart';
+import 'package:restaurant_fronted_mobile/modules/owner_home/views/owner_home_view.dart';
 import 'package:restaurant_fronted_mobile/modules/auth/types.dart';
 import 'package:restaurant_fronted_mobile/stores/session_store.dart';
 import 'package:restaurant_fronted_mobile/stores/toast_store.dart';
@@ -45,15 +45,19 @@ void main() {
             ChangeNotifierProvider(create: (_) => SessionStore()..user = _user),
             ChangeNotifierProvider(create: (_) => ToastStore()),
           ],
-          child: MaterialApp(theme: AppTheme.light(), home: const Scaffold(body: DashboardView())),
+          child: MaterialApp(theme: AppTheme.light(), home: const Scaffold(body: OwnerHomeView())),
         ),
       );
       await tester.pumpAndSettle();
     });
 
-    expect(find.text('Todas las sedes (2)'), findsOneWidget);
+    expect(find.text('Mis sedes'), findsOneWidget);
+    expect(find.text('Nueva sede'), findsOneWidget);
+    // Sin permiso de reportes, insumos ni mesas no se muestran esos datos.
+    expect(find.text('Hoy'), findsNothing);
+    expect(find.text('Aforo'), findsNothing);
     expect(find.text('Centro'), findsOneWidget);
-    expect(find.text('Entrar a sala de mando'), findsNWidgets(2));
+    expect(find.text('Entrar'), findsNWidgets(2));
 
     await tester.enterText(find.byType(TextField), 'playa');
     await tester.pumpAndSettle();
@@ -62,11 +66,11 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'nada');
     await tester.pumpAndSettle();
-    expect(find.text('No hay sedes que coincidan con el filtro.'), findsOneWidget);
+    expect(find.text('Ninguna sede coincide con la búsqueda.'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Limpiar'));
+    await tester.tap(find.byTooltip('Borrar búsqueda'));
     await tester.pumpAndSettle();
     expect(find.text('Centro'), findsOneWidget);
-    expect(find.byTooltip('Limpiar'), findsNothing);
+    expect(find.byTooltip('Borrar búsqueda'), findsNothing);
   });
 }

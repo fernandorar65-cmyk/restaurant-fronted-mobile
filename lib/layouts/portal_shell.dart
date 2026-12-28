@@ -15,6 +15,7 @@ import '../stores/toast_store.dart';
 import '../widgets/navigation/avatar.dart';
 import '../widgets/navigation/theme_menu.dart';
 import '../widgets/base/app_logo.dart';
+import 'portal_account_sheet.dart';
 
 final RegExp _siteSlugPattern = RegExp(r'^/owner/sede/([^/]+)');
 
@@ -113,11 +114,15 @@ class _PortalShellState extends State<PortalShell> {
     final c = context.colors;
     final slug = currentSiteSlug(widget.state);
     final site = slug == null ? null : SiteDirectory.lookup(slug);
+    final isHome = widget.state.uri.path == Routes.ownerHome;
     final canSwitchSite = session.hasSiteAccess && (session.user?.restaurantIds.length ?? 0) != 1;
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 0,
+        // El inicio no lleva menú lateral: sus secciones están en el menú del avatar.
+        automaticallyImplyLeading: !isHome,
+        backgroundColor: isHome ? c.surfaceContainerLowest : null,
+        titleSpacing: isHome ? 16 : 0,
         title: InkWell(
           onTap: () => context.go(landingRouteFor(session.user)),
           child: Row(
@@ -128,7 +133,11 @@ class _PortalShellState extends State<PortalShell> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Restaurant-CMR', style: AppFonts.title(fontSize: 17, color: c.heading)),
+                    if (site == null) ...[
+                      Text('RentaSol', style: AppFonts.label(fontSize: AppFonts.sizeSm, fontWeight: FontWeight.w500, color: c.onSurfaceVariant)),
+                      Text('Portal del dueño', style: AppFonts.headline(fontSize: AppFonts.sizeLg, fontWeight: FontWeight.w600, color: c.onSurface)),
+                    ] else
+                      Text('RentaSol', style: AppFonts.title(fontSize: 17, color: c.heading)),
                     if (site != null)
                       // Selector de sede en píldora.
                       Container(
@@ -149,9 +158,7 @@ class _PortalShellState extends State<PortalShell> {
                             ),
                           ],
                         ),
-                      )
-                    else
-                      Text('Portal del restaurante', style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+                      ),
                   ],
                 ),
               ),
@@ -159,12 +166,12 @@ class _PortalShellState extends State<PortalShell> {
           ),
         ),
         actions: [
-          const ThemeMenu(),
+          if (!isHome) const ThemeMenu(),
           if (session.user != null)
             IconButton(
               tooltip: 'Mi cuenta',
-              icon: InitialsAvatar(name: session.user!.name, size: 34),
-              onPressed: () => _openAccountMenu(context),
+              icon: InitialsAvatar(name: session.user!.name, size: 36, emphasized: true),
+              onPressed: () => showPortalAccountSheet(context),
             ),
           const SizedBox(width: 4),
         ],
@@ -173,51 +180,8 @@ class _PortalShellState extends State<PortalShell> {
           child: Container(height: 1, color: c.outlineVariant.withValues(alpha: 0.6)),
         ),
       ),
-      drawer: PortalDrawer(state: widget.state),
+      drawer: isHome ? null : PortalDrawer(state: widget.state),
       body: widget.child,
-    );
-  }
-
-  /// Avatar del portal del restaurante: abre "Mi perfil" y "Cerrar sesión".
-  void _openAccountMenu(BuildContext context) {
-    final session = context.read<SessionStore>();
-    final user = session.user!;
-
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: InitialsAvatar(name: user.name),
-              title: Text(user.name),
-              subtitle: Text(user.roleName ?? user.email),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.badge_outlined),
-              title: const Text('Mi perfil'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                context.go(Routes.staffProfile);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.logout_rounded),
-              title: const Text('Cerrar sesión'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                context.read<SiteActivityStore>().watchSite(null);
-                session.clearAuth();
-                context.go(Routes.login);
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -359,7 +323,7 @@ class PortalDrawer extends StatelessWidget {
           children: [
             if (showSedes || showFinance) ...[
               heading('Cadena'),
-              if (showSedes) item(label: 'Sedes', icon: Icons.apartment_rounded, active: path == Routes.dashboard, to: Routes.dashboard),
+              if (showSedes) item(label: 'Mis sedes', icon: Icons.apartment_rounded, active: path == Routes.ownerHome, to: Routes.ownerHome),
               if (showFinance)
                 item(label: 'Finanzas', icon: Icons.payments_outlined, active: path.startsWith(Routes.finance), to: Routes.finance),
             ],

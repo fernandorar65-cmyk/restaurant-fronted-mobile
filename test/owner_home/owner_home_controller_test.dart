@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Request;
 import 'package:restaurant_fronted_mobile/core/http/http_client.dart';
-import 'package:restaurant_fronted_mobile/modules/administration/site_directory_controller.dart';
-import 'package:restaurant_fronted_mobile/modules/restaurants/api.dart' show fetchRestaurants;
+import 'package:restaurant_fronted_mobile/modules/owner_home/owner_home_controller.dart';
+import 'package:restaurant_fronted_mobile/modules/owner_home/site_indicators.dart';
+import 'package:restaurant_fronted_mobile/modules/restaurants/api.dart' show RestaurantDraft, fetchRestaurants;
 import 'package:restaurant_fronted_mobile/modules/restaurants/types.dart';
 
 import '../support/fake_backend.dart';
 
 const _draft = RestaurantDraft(name: 'Nueva', address: '', currency: 'PEN', timezone: 'America/Lima', status: RestaurantOperationalStatus.active);
+
+const _access = SiteIndicatorAccess(revenue: true, stock: true, tables: true);
 
 void main() {
   late List<RestaurantSite> sites;
@@ -25,16 +28,17 @@ void main() {
     await withFakeBackend(() async => sites = await fetchRestaurants(organizationId: 'org'));
   });
 
-  Future<void> load(SiteDirectoryController controller) => controller.load(organizationId: 'org', canAccess: (id) => id != '3');
+  Future<void> load(OwnerHomeController controller) => controller.load(organizationId: 'org', canAccess: (id) => id != '3', access: _access);
 
-  SiteDirectoryController build({
+  OwnerHomeController build({
     Future<List<RestaurantSite>> Function(String?)? fetchSites,
+    Future<Map<String, SiteIndicators>> Function(List<RestaurantSite>, SiteIndicatorAccess)? fetchIndicators,
     Future<RestaurantSite> Function(RestaurantDraft, String)? createSite,
   }) =>
-      SiteDirectoryController(
-        api: SiteDirectoryApi(
+      OwnerHomeController(
+        api: OwnerHomeApi(
           fetchSites: fetchSites ?? (_) async => sites,
-          fetchOrganizations: () async => [],
+          fetchIndicators: fetchIndicators ?? (_, _) async => const {},
           createSite: createSite ?? (_, _) async => sites.first,
         ),
       );
@@ -43,22 +47,23 @@ void main() {
     final controller = build();
     await load(controller);
 
-    expect(controller.siteCount, 2);
+    expect(controller.filteredSites, hasLength(2));
     controller.search = ' PLAYA ';
     expect(controller.filteredSites.map((site) => site.id), ['2']);
   });
 
-  test('filtra por categoría y el conteo no depende del filtro', () async {
-    final controller = build();
-    await load(controller);
-    final category = sites.first.category;
-    final count = controller.countOf(category);
+  test('muestra las sedes antes de tener sus indicadores', () async {
+    final pending = Completer<Map<String, SiteIndicators>>();
+    final controller = build(fetchIndicators: (_, _) => pending.future);
 
-    controller.category = category;
-    expect(controller.filteredSites, hasLength(count));
-    controller.category = 'inexistente';
-    expect(controller.filteredSites, isEmpty);
-    expect(controller.countOf(category), count);
+    final loading = load(controller);
+    await pumpEventQueue();
+    expect((controller.isLoading, controller.filteredSites.length), (false, 2));
+    expect(controller.indicatorsOf('1'), isNull);
+
+    pending.complete({'1': const SiteIndicators(revenue: 50)});
+    await loading;
+    expect(controller.indicatorsOf('1')?.revenue, 50);
   });
 
   test('un fallo al cargar muestra el mensaje del API o el de respaldo', () async {
@@ -68,7 +73,7 @@ void main() {
 
     final broken = build(fetchSites: (_) async => throw Exception());
     await load(broken);
-    expect(broken.loadError, 'No se pudo cargar el directorio de sedes.');
+    expect(broken.loadError, 'No se pudieron cargar tus sedes.');
   });
 
   test('gana la última carga', () async {
@@ -81,7 +86,7 @@ void main() {
     slow.complete(sites);
     await first;
 
-    expect(controller.siteCount, 1);
+    expect(controller.filteredSites, hasLength(1));
   });
 
   test('crear devuelve la sede o el motivo del error', () async {
