@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/config/demo_access.dart';
 import '../../../core/http/http_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -14,15 +15,6 @@ import '../types.dart';
 import '../validation.dart';
 import '../widgets/auth_minimal_layout.dart';
 import '../widgets/auth_text_field.dart';
-
-typedef _DemoAccount = ({String role, String hint, String email, String password});
-
-const List<_DemoAccount> _demoAccounts = [
-  (role: 'Propietario', hint: 'Todo el sistema', email: 'admin@restaurant.com', password: 'admin1234'),
-  (role: 'Camarero', hint: 'Pedidos y entregas', email: 'mozo@restaurant.com', password: 'demo1234'),
-  (role: 'Cocina', hint: 'Cola de cocina', email: 'cocina@restaurant.com', password: 'demo1234'),
-  (role: 'Caja', hint: 'Cuentas y cierre', email: 'caja@restaurant.com', password: 'demo1234'),
-];
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key, this.redirect});
@@ -60,7 +52,7 @@ class _LoginViewState extends State<LoginView> {
   }
 
   /// Completa el formulario con una cuenta demo y entra directamente.
-  Future<void> _useDemo(_DemoAccount account) async {
+  Future<void> _useDemo(DemoAccount account) async {
     _email.text = account.email;
     _password.text = account.password;
     await _onSubmit();
@@ -220,7 +212,7 @@ class _LoginViewState extends State<LoginView> {
                 crossAxisSpacing: 8,
                 childAspectRatio: 2.4,
                 children: [
-                  for (final account in _demoAccounts)
+                  for (final account in demoStaffAccounts)
                     Material(
                       color: c.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(8),

@@ -171,16 +171,15 @@ class MenuProductCard extends StatelessWidget {
                         Wrap(spacing: 4, runSpacing: 4, children: [for (final tag in product.tags) MenuTagChip(tag: tag)]),
                       ],
                       const SizedBox(height: 8),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             formatMoney(product.price, currency),
                             style: AppFonts.label(fontSize: 15, fontWeight: FontWeight.w700, color: c.heading),
                           ),
-                          if (meta != null) ...[
-                            const SizedBox(width: 8),
-                            Text(meta, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
-                          ],
+                          if (meta != null) Text(meta, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
                         ],
                       ),
                     ],

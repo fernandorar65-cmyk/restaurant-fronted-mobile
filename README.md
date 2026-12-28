@@ -12,20 +12,30 @@ Versión móvil (Flutter) de `vue-projects/restaurant-frontend`, con interfaces 
 
 ```sh
 flutter pub get
-
-# API desplegada en Azure (por defecto)
+cp .env.example .env   # solo la primera vez
 flutter run
-
-# API NestJS local. Levántala con npm run start:dev en el repositorio del backend.
-flutter run --dart-define=API_ENV=local
-
-# API local desde un teléfono físico (usa la IP de tu Mac)
-flutter run --dart-define=API_ENV=local --dart-define=API_BASE_URL=http://192.168.1.20:3000
 ```
 
-`API_ENV` vale `production` por defecto. En modo local, Android emulado usa `10.0.2.2:3000` y el simulador iOS, web y escritorio usan `localhost:3000`. `API_BASE_URL` tiene prioridad y debe contener el origen del servidor. El cliente agrega la ruta de cada endpoint.
+La app lee su configuración de `.env`. Sin ese archivo no compila. Al cambiarlo, reinicia la app (`R` en la terminal).
 
-Otras variables: `--dart-define=PUBLIC_WEB_URL=https://tu-dominio` (origen de los enlaces de los QR de mesa).
+| Variable | Valores |
+| --- | --- |
+| `API_ENV` | `mock` (datos de ejemplo, sin servidor), `local` (API NestJS en tu máquina, `npm run start:dev`) o `production` |
+| `API_BASE_URL` | Opcional. Origen del servidor, por ejemplo `http://192.168.1.20:3000` para un teléfono físico. No se usa en `mock` |
+| `PUBLIC_WEB_URL` | Opcional. Origen de los enlaces de los QR de mesa |
+
+En modo local, Android emulado usa `10.0.2.2:3000` y las demás plataformas `localhost:3000`. Un `--dart-define` con el mismo nombre tiene prioridad sobre `.env`.
+
+### Modo demo
+
+Con `API_ENV=mock`, la app responde sus propias peticiones con los datos de `lib/mock/`. Se guardan en memoria: el comensal y el dueño comparten los mismos pedidos, y todo vuelve al inicio al reiniciar la app.
+
+| Entrar como | Dónde | Cuenta |
+| --- | --- | --- |
+| Dueño | Portal > "Probar con una cuenta demo" > Propietario | `admin@restaurant.com` / `admin1234` |
+| Mesero, cocina, caja | El mismo panel | `mozo@`, `cocina@`, `caja@restaurant.com` / `demo1234` |
+| Comensal con cuenta | Iniciar sesión > "Entrar con la cuenta demo" | `cliente@demo.com` / `cliente1234` |
+| Comensal invitado en una mesa | Inicio > "Entrar a la mesa demo sin QR" | Sin cuenta |
 
 ## Estructura
 

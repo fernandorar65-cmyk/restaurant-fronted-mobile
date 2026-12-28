@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 
 import 'app.dart';
+import 'core/config/env.dart';
+import 'core/http/http_client.dart';
 import 'core/storage/local_storage.dart';
+import 'mock/mock_api_client.dart';
 import 'modules/restaurants/api.dart';
 import 'stores/cart_store.dart';
 import 'stores/checkout_store.dart';
@@ -23,6 +26,8 @@ void main() {
 
 /// Lo que la app necesita antes de crear los stores (leen el almacenamiento local al construirse).
 Future<void> _initServices() async {
+  await AppConfig.load();
+  if (AppConfig.isMock) apiClientFactory = MockApiClient.new;
   await LocalStorage.init();
   await initializeDateFormatting('es');
   tz_data.initializeTimeZones();
