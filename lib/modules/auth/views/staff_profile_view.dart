@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_dimens.dart';
+import '../../../router/landing.dart';
 import '../../../router/routes.dart';
 import '../../../stores/session_store.dart';
 import '../../../stores/toast_store.dart';
@@ -54,6 +55,9 @@ class _StaffProfileViewState extends State<StaffProfileView> {
     if (await _controller.save(draft)) toast.show('Perfil actualizado', tone: 'success');
   }
 
+  void _openSite(StaffProfileSite site) =>
+      context.go(siteLandingRoute(context.read<SessionStore>().user, site.id) ?? Routes.noAccess);
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -96,7 +100,7 @@ class _StaffProfileViewState extends State<StaffProfileView> {
         StaffSitesCard(
           profile: profile,
           isOwner: isOwner,
-          onOpenSite: (site) => context.go(Routes.siteDashboard(site.slug)),
+          onOpenSite: _openSite,
         ),
         if (profile.employee case final employee?) ...[gap, StaffEmployeeCard(employee: employee)],
         gap,

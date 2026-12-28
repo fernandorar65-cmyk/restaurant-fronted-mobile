@@ -154,6 +154,25 @@ void main() {
     // Sale del portal para que deje de consultar la sede antes de cerrar la app.
     await _open(tester, Routes.home, 'Sazón del Puerto');
   });
+
+  testWidgets('entrar a una sede muestra primero los pedidos', (tester) async {
+    final account = demoStaffAccounts.first;
+    final session = SessionStore();
+    session.setSession(await login(LoginPayload(email: account.email, password: account.password)));
+    String path() => GoRouter.of(rootNavigatorKey.currentContext!).routerDelegate.currentConfiguration.uri.path;
+
+    await _pumpApp(tester, session: session, diner: DinerStore());
+    await _open(tester, Routes.ownerHome, 'Mis sedes');
+    await tester.tap(find.text('Entrar').first);
+    await _settle(tester);
+    expect(path(), Routes.siteOrders(_slug));
+
+    await _open(tester, Routes.staffProfile, 'Ana Torres');
+    await tester.tap(find.text('Sazón del Puerto').first);
+    await _settle(tester);
+    expect(path(), Routes.siteOrders(_slug));
+    await _open(tester, Routes.home, 'Sazón del Puerto');
+  });
 }
 
 /// El inicio no tiene menú lateral: el del avatar lleva a las secciones generales.

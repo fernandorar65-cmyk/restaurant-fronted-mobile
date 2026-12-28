@@ -6,9 +6,9 @@ import 'site_directory.dart';
 
 /// Vista principal de cada permiso dentro de una sede, en orden de prioridad.
 final List<({Permission permission, String Function(String slug) path})> _siteLanding = [
+  (permission: Permissions.ordersManage, path: Routes.siteOrders),
   (permission: Permissions.sitesManage, path: Routes.siteDashboard),
   if (Features.kitchenQueue) (permission: Permissions.kitchenManage, path: Routes.siteKitchen),
-  (permission: Permissions.ordersManage, path: Routes.siteOrders),
   (permission: Permissions.paymentsManage, path: Routes.siteAccounts),
   (permission: Permissions.menuManage, path: Routes.siteMenu),
   (permission: Permissions.reportsView, path: Routes.siteMetrics),
