@@ -109,12 +109,15 @@ class SitePageHeader extends StatelessWidget {
 
 /// Encabezado de las vistas de Administración, con miga hacia el inicio de administración.
 class AdminPageHeader extends StatelessWidget {
-  const AdminPageHeader({super.key, required this.section, required this.title, this.description, this.actions = const []});
+  const AdminPageHeader({super.key, required this.section, required this.title, this.description, this.actions = const [], this.trailing});
 
   final String section;
   final String title;
   final String? description;
   final List<Widget> actions;
+
+  /// Acción principal, a la derecha del título.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +137,12 @@ class AdminPageHeader extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        HeadingText(title, fontSize: 30),
+        Row(
+          children: [
+            Expanded(child: HeadingText(title, fontSize: 30)),
+            ?trailing,
+          ],
+        ),
         if (description != null) ...[
           const SizedBox(height: 4),
           _Description(description!),

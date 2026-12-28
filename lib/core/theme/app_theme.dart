@@ -213,8 +213,10 @@ class AppTheme {
         backgroundColor: c.surfaceContainer,
         selectedColor: c.primary,
         checkmarkColor: c.onPrimary,
-        labelStyle: WidgetStateTextStyle.resolveWith(
-          (states) => AppFonts.label(fontSize: 13, color: states.contains(WidgetState.selected) ? c.onPrimary : c.onSurface),
+        // El chip solo resuelve por estado el color, no el estilo completo.
+        labelStyle: AppFonts.label(
+          fontSize: 13,
+          color: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? c.onPrimary : c.onSurface),
         ),
         side: BorderSide.none,
         shape: const StadiumBorder(),
