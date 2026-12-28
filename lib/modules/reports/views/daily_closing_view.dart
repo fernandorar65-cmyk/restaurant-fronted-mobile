@@ -228,7 +228,7 @@ class _DailyClosingViewState extends State<DailyClosingView> {
                   children: [
                     for (final attention in summary.openAttentions)
                       BaseButton(
-                        label: 'Mesa ${attention.tableNumber} · ${formatTime(attention.openedAt, restaurant.timezone)}',
+                        label: '${attention.placeLabel} · ${formatTime(attention.openedAt, restaurant.timezone)}',
                         size: 'sm',
                         onPressed: () => context.go(Routes.siteAccountDetail(restaurant.slug, attention.id)),
                       ),

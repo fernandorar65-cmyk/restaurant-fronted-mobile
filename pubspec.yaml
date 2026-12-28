@@ -88,6 +88,8 @@ flutter:
 
   assets:
     - assets/branding/logo.png
+    # Configuración del entorno: cópialo de .env.example.
+    - .env
 
   # Poppins (alternativa gratuita a Galano Grotesque, la fuente de Spenza). Licencia: assets/fonts/OFL.txt
   fonts:

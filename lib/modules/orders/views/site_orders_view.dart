@@ -124,7 +124,7 @@ class _SiteOrdersViewState extends State<SiteOrdersView> {
       _reportFailures(toast, result.failed.firstOrNull?.message);
       if (result.updated.isEmpty) return;
       toast.show(
-        'Mesa ${payload.tableNumber} · ${orderedProductStatusLabel[payload.to]}',
+        '${payload.placeLabel} · ${orderedProductStatusLabel[payload.to]}',
         message: '${result.updated.length} producto(s) movidos.',
         tone: 'success',
       );
@@ -138,7 +138,7 @@ class _SiteOrdersViewState extends State<SiteOrdersView> {
     return _orders.confirmRound(round, onUpdated: (result) {
       _reportFailures(toast, result.failed.firstOrNull?.message);
       if (result.updated.isEmpty) return;
-      toast.show('Mesa ${round.attention.tableNumber}: ${result.updated.length} producto(s) enviados a cocina', tone: 'success');
+      toast.show('${round.attention.placeLabel}: ${result.updated.length} producto(s) enviados a cocina', tone: 'success');
     });
   }
 
@@ -193,7 +193,7 @@ class _SiteOrdersViewState extends State<SiteOrdersView> {
       now: _now,
       onAdvance: () async {
         if (nextOrderedProductStatus(ticket.status) case final to?) {
-          await _advanceCard(AdvancePayload(key: ticket.key, tableNumber: attention.tableNumber, products: ticket.products, to: to));
+          await _advanceCard(AdvancePayload(key: ticket.key, placeLabel: attention.placeLabel, products: ticket.products, to: to));
         }
       },
     );

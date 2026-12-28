@@ -35,7 +35,7 @@ class AttentionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Mesa ${attention.tableNumber}',
+                  attention.placeLabel,
                   style: AppFonts.headline(fontSize: 15, fontWeight: FontWeight.w700, color: c.onSurface),
                 ),
               ),

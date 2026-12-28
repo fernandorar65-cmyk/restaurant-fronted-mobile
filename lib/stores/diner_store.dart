@@ -70,6 +70,7 @@ class DinerStore extends ChangeNotifier {
     entry = asStringOrNull(stored['entry']);
     confirmed = asBool(stored['confirmed']);
     attentionId = asStringOrNull(stored['attentionId']);
+    attentionAtTable = asBool(stored['attentionAtTable'], true);
     final customerJson = asMapOrNull(stored['customer']);
     _customerAccess = asStringOrNull(stored['customerAccess']);
     _customerRefresh = asStringOrNull(stored['customerRefresh']);
@@ -108,6 +109,9 @@ class DinerStore extends ChangeNotifier {
   /// El comensal confirmó que está en esa mesa y eligió invitado o cuenta.
   bool confirmed = false;
   String? attentionId;
+
+  /// La atención es de una mesa. En una de recojo o delivery no se agregan pedidos de mesa.
+  bool attentionAtTable = true;
   DinerCustomer? customer;
   String? _customerAccess;
   String? _customerRefresh;
@@ -181,7 +185,7 @@ class DinerStore extends ChangeNotifier {
     _save();
   }
 
-  /// Consultar la carta de una sede sin mesa (no permite pedir).
+  /// Consultar la carta de una sede sin mesa. El pedido en curso se conserva para seguirlo en Mi pedido.
   void browse({required String restaurantId, required String restaurantSlug, required String restaurantName, required String currency}) {
     this.restaurantId = restaurantId;
     this.restaurantSlug = restaurantSlug;
@@ -191,7 +195,6 @@ class DinerStore extends ChangeNotifier {
     qrToken = null;
     entry = 'manual';
     confirmed = false;
-    attentionId = null;
     rememberRestaurant(restaurantId);
     _save();
   }
@@ -201,8 +204,9 @@ class DinerStore extends ChangeNotifier {
     _save();
   }
 
-  void setAttention(String? id) {
+  void setAttention(String? id, {bool atTable = true}) {
     attentionId = id;
+    attentionAtTable = atTable;
     _save();
   }
 
@@ -335,6 +339,7 @@ class DinerStore extends ChangeNotifier {
       'entry': entry,
       'confirmed': confirmed,
       'attentionId': attentionId,
+      'attentionAtTable': attentionAtTable,
       'customer': customer?.toJson(),
       'customerAccess': _customerAccess,
       'customerRefresh': _customerRefresh,

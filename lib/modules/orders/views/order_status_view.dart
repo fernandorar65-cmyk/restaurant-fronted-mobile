@@ -15,6 +15,7 @@ import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/empty_state.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/feedback/diner_notice.dart';
+import '../../payments/checkout.dart';
 import '../order_status_controller.dart';
 import '../types.dart';
 import '../widgets/order_status_card.dart';
@@ -40,7 +41,7 @@ class MyOrderEmptyView extends StatelessWidget {
           title: 'Aún no hay un pedido',
           message: canOrder
               ? 'Cuando envíes platos a cocina, aquí verás cómo va tu orden.'
-              : 'Escanea el QR de tu mesa para pedir y seguir tu orden.',
+              : 'Haz un pedido desde la carta o escanea el QR de tu mesa para seguirlo aquí.',
           child: BaseButton(
             label: canOrder ? 'Ver la carta' : 'Elegir una sede',
             variant: 'primary',
@@ -98,7 +99,11 @@ class _OrderStatusViewState extends State<OrderStatusView> {
       case OrderUpdate.ready:
         toast.show(
           '¡${product.name} está listo!',
-          message: 'En un momento lo llevan a tu mesa.',
+          message: switch (_order.mode) {
+            FulfillmentMode.dineIn => 'En un momento lo llevan a tu mesa.',
+            FulfillmentMode.pickup => 'Ya puedes recogerlo en el local.',
+            FulfillmentMode.delivery => 'Pronto saldrá hacia tu dirección.',
+          },
           tone: 'success',
           vibrate: true,
           sound: true,
@@ -147,7 +152,7 @@ class _OrderStatusViewState extends State<OrderStatusView> {
         child: DinerNotice(
           kind: 'info',
           title: 'No encontramos este pedido',
-          message: 'Puede que el enlace no sea correcto. Escanea el QR de tu mesa para empezar.',
+          message: 'Puede que ya no exista o que el enlace no sea correcto.',
         ),
       );
     }
@@ -163,7 +168,7 @@ class _OrderStatusViewState extends State<OrderStatusView> {
           _Title(orderNumber: attention.attentionNumber),
           const SizedBox(height: 20),
           if (_order.isActive && products.isNotEmpty) ...[
-            OrderStatusCard(summary: _order.summary, etaMinutes: _order.etaMinutes, step: _order.progressStep),
+            OrderStatusCard(summary: _order.summary, etaMinutes: _order.etaMinutes, step: _order.progressStep, mode: _order.mode),
             const SizedBox(height: 22),
           ],
           if (_statusNotice(attention) case final notice?) ...[notice, const SizedBox(height: 20)],
@@ -182,7 +187,7 @@ class _OrderStatusViewState extends State<OrderStatusView> {
   Widget? _statusNotice(Attention attention) => switch (attention.status) {
         AttentionStatus.accountRequested => const OrderStatusBillRequested(),
         AttentionStatus.closed => OrderStatusClosed(
-            tableNumber: attention.tableNumber,
+            placeLabel: attention.placeLabel,
             onOpenAccount: () => context.push(Routes.orderAccount(attention.id)),
             onFinish: _finishVisit,
           ),

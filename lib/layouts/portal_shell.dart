@@ -34,11 +34,14 @@ class PortalShell extends StatefulWidget {
 }
 
 class _PortalShellState extends State<PortalShell> {
+  /// Se guarda porque en `dispose` ya no se puede leer del contexto.
+  late SiteActivityStore _activity;
   String? _lastPath;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _activity = context.read<SiteActivityStore>();
     _onRoute();
   }
 
@@ -51,7 +54,7 @@ class _PortalShellState extends State<PortalShell> {
   @override
   void dispose() {
     // El widget puede desmontarse con el árbol ya inactivo: se difiere al siguiente frame.
-    final activity = context.read<SiteActivityStore>();
+    final activity = _activity;
     WidgetsBinding.instance.addPostFrameCallback((_) => activity.watchSite(null));
     super.dispose();
   }

@@ -88,7 +88,7 @@ class _OrderTicketDialogState extends State<OrderTicketDialog> {
     final createdBy = ticket.createdBy;
 
     return BaseDialogFrame(
-      title: 'Mesa ${ticket.attention.tableNumber} · Ronda ${ticket.roundNumber}',
+      title: '${ticket.attention.placeLabel} · Ronda ${ticket.roundNumber}',
       eyebrow: orderedProductStatusLabel[ticket.status],
       subtitle: 'Pedido ${formatElapsed(ticket.requestedAt, widget.now)} · ${createdBy != null ? 'cargado por $createdBy' : 'por QR'}',
       footer: _buildFooter(context),

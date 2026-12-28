@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/errors/app_errors.dart';
-import '../../core/http/http_client.dart';
 import '../../stores/cart_store.dart';
 import '../../stores/checkout_store.dart';
 import '../../stores/diner_store.dart';
@@ -21,10 +20,7 @@ typedef PublicMenuLoader = Future<({List<MenuCategory> categories, List<MenuProd
 typedef OrderSubmitter = Future<CustomerAttentionDetail> Function(DinerStore diner, PendingOrder order);
 
 /// Límite de `customerNote` en el API.
-const int _maxNoteLength = 500;
-
-/// Respuestas 4xx que no aclaran si un envío anterior llegó.
-const Set<int> _inconclusiveStatuses = {401, 408, 425, 429};
+const int maxCustomerNoteLength = 500;
 
 /// Estado y acciones del carrito: revisión contra la carta, envío a cocina y paso al pago.
 ///
@@ -139,7 +135,7 @@ class CartController extends ChangeNotifier {
       if (diner.qrToken == order.qrToken) diner.setAttention(detail.attention.id);
       sent = (attentionId: detail.attention.id, count: order.itemCount);
     } catch (error) {
-      if (_wasRejected(error)) cart.discardPendingOrder();
+      if (wasOrderRejected(error)) cart.discardPendingOrder();
       submitError = errorMessage(error, 'No se pudo enviar el pedido. Revisa tu conexión y vuelve a intentarlo.');
     } finally {
       isSubmitting = false;
@@ -186,7 +182,7 @@ class CartController extends ChangeNotifier {
     if (!await _matchesMenu(restaurantId) || diner.qrToken != qrToken || cart.items.isEmpty) return null;
 
     final lines = buildOrderLines(cart.items, cart.orderNotes);
-    if (lines.any((line) => line.customerNote.length > _maxNoteLength)) {
+    if (lines.any((line) => line.customerNote.length > maxCustomerNoteLength)) {
       throw BusinessRuleError('Las notas del pedido son muy largas. Acórtalas para poder enviarlo.');
     }
 
@@ -203,10 +199,6 @@ class CartController extends ChangeNotifier {
     );
     return _issues.isEmpty;
   }
-
-  /// El servidor respondió que no acepta el pedido. Sin conexión o con un error suyo no se sabe.
-  bool _wasRejected(Object error) =>
-      error is HttpError && error.status >= 400 && error.status < 500 && !_inconclusiveStatuses.contains(error.status);
 
   void _fillMissingImages() {
     for (final item in cart.items) {

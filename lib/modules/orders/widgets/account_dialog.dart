@@ -99,7 +99,7 @@ class _AccountDialogState extends State<AccountDialog> {
   }
 
   Future<void> _onAutoClosed() async {
-    _toast.show('Cuenta de la mesa ${_controller.attention.tableNumber} cerrada', tone: 'success');
+    _toast.show('${_controller.attention.placeLabel}: cuenta cerrada', tone: 'success');
     await widget.onChanged();
   }
 
@@ -113,8 +113,8 @@ class _AccountDialogState extends State<AccountDialog> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: _controller,
         builder: (context, _) => BaseDialogFrame(
-          eyebrow: 'Cuenta de mesa',
-          title: 'Mesa ${_controller.attention.tableNumber}',
+          eyebrow: 'Cuenta',
+          title: _controller.attention.placeLabel,
           footer: _footer(context),
           child: _content(context),
         ),

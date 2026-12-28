@@ -40,7 +40,11 @@ String getApiErrorMessage(Object? payload, String fallback) {
   return fallback;
 }
 
-final http_pkg.Client _client = http_pkg.Client();
+/// Crea el cliente con el que salen las peticiones al API. El modo demo lo cambia en `main`,
+/// antes de la primera petición.
+http_pkg.Client Function() apiClientFactory = http_pkg.Client.new;
+
+final http_pkg.Client _client = apiClientFactory();
 
 /// Ruta del backend que renueva el par de tokens del personal.
 const String ownerRefreshPath = '/api/v1/owner/auth/refresh';

@@ -97,7 +97,7 @@ class _OrdersBoardState extends State<OrdersBoard> {
     final to = nextOrderedProductStatus(card.status);
 
     if (to != null && _canAdvance(session, card)) {
-      widget.onAdvance(AdvancePayload(key: card.key, tableNumber: card.attention.tableNumber, products: card.products, to: to));
+      widget.onAdvance(AdvancePayload(key: card.key, placeLabel: card.attention.placeLabel, products: card.products, to: to));
     }
   }
 
@@ -212,7 +212,7 @@ class _BoardCardTile extends StatelessWidget {
       child: Semantics(
         button: true,
         label:
-            'Ver detalle: mesa ${card.attention.tableNumber}, ronda ${card.roundNumber}${label.isNotEmpty ? ', ${label.toLowerCase()}' : ''}',
+            'Ver detalle: ${card.attention.placeLabel}, ronda ${card.roundNumber}${label.isNotEmpty ? ', ${label.toLowerCase()}' : ''}',
         child: Material(
           color: c.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(14),
@@ -241,7 +241,7 @@ class _BoardCardTile extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Mesa ${card.attention.tableNumber}',
+                                      card.attention.placeLabel,
                                       style: AppFonts.headline(fontSize: 18, color: c.onSurface, height: 1.2),
                                     ),
                                     const SizedBox(height: 2),
@@ -340,7 +340,7 @@ class _BoardCardTile extends StatelessWidget {
                               if (canAdvance && next != null)
                                 Semantics(
                                   label:
-                                      '${nextOrderedProductActionLabel(card.status)}: mesa ${card.attention.tableNumber}, pasa a ${orderedProductStatusLabel[next]}',
+                                      '${nextOrderedProductActionLabel(card.status)}: ${card.attention.placeLabel}, pasa a ${orderedProductStatusLabel[next]}',
                                   excludeSemantics: true,
                                   child: FilledButton.icon(
                                     style: FilledButton.styleFrom(

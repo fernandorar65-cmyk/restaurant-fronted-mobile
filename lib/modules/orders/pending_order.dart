@@ -26,7 +26,7 @@ class PendingOrder {
 
   final String requestId;
 
-  /// Mesa a la que se envió: no se reintenta en otra.
+  /// Destino del envío: el QR de la mesa o, desde el checkout, sus datos de entrega. No se reintenta en otro.
   final String qrToken;
   final List<OrderLine> lines;
 

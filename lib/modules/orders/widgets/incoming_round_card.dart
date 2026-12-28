@@ -89,7 +89,7 @@ class _RoundHeader extends StatelessWidget {
             child: Align(
               widthFactor: 1,
               child: Text(
-                'Mesa ${round.attention.tableNumber}',
+                round.attention.placeLabel,
                 style: AppFonts.headline(fontSize: AppFonts.sizeLg, color: c.onSurface),
               ),
             ),

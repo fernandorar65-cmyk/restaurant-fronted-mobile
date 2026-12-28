@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/config/demo_access.dart';
+import '../../../core/config/env.dart';
 import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -113,6 +115,13 @@ class _DinerAuthViewState extends State<DinerAuthView> {
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  /// Completa el formulario con el comensal de ejemplo y entra directamente.
+  Future<void> _useDemo() async {
+    _email.text = demoDinerAccount.email;
+    _password.text = demoDinerAccount.password;
+    await _submit();
   }
 
   void _continueAsGuest() {
@@ -270,6 +279,10 @@ class _DinerAuthViewState extends State<DinerAuthView> {
               loading: _isSubmitting,
               onPressed: _submit,
             ),
+            if (AppConfig.isMock && !widget.register) ...[
+              const SizedBox(height: 8),
+              BaseButton(label: 'Entrar con la cuenta demo', size: 'lg', block: true, disabled: _isSubmitting, onPressed: _useDemo),
+            ],
             if (diner.hasTable)
               TextButton(
                 style: TextButton.styleFrom(minimumSize: const Size(0, 44), foregroundColor: c.primaryInk),

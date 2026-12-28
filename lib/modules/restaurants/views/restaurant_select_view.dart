@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/config/demo_access.dart';
+import '../../../core/config/env.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../router/routes.dart';
 import '../../../stores/diner_store.dart';
+import '../../../widgets/base/base_button.dart';
 import '../../../widgets/base/page_header.dart';
 import '../../../widgets/base/skeleton_block.dart';
 import '../../../widgets/feedback/diner_notice.dart';
@@ -79,6 +82,13 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
     context.go(Routes.menu(restaurant.slug));
   }
 
+  void _openDemoTable() {
+    context.go(Uri(
+      path: Routes.tableEntry(demoTable.number),
+      queryParameters: {'restaurant': demoTable.restaurantId, 'token': demoTable.qrToken},
+    ).toString());
+  }
+
   void _openScanner() {
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(fullscreenDialog: true, builder: (context) => const QrScannerView()),
@@ -114,6 +124,15 @@ class _RestaurantSelectViewState extends State<RestaurantSelectView> {
               const SizedBox(height: AppSpacing.md),
             ],
             ScanQrButton(onTap: _openScanner),
+            if (AppConfig.isMock) ...[
+              const SizedBox(height: AppSpacing.sm),
+              BaseButton(
+                label: 'Entrar a la mesa demo sin QR',
+                icon: Icons.table_restaurant_outlined,
+                block: true,
+                onPressed: _openDemoTable,
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             SiteSearchFilters(controller: _sites, search: _search),
             const SizedBox(height: 20),

@@ -126,7 +126,7 @@ class _CustomerAccountViewState extends State<CustomerAccountView> {
             const SizedBox(height: 20),
             InlineNotice(message: message, radius: AppRadius.md),
           ],
-          if (attention.status == AttentionStatus.open) ...[
+          if (attention.status == AttentionStatus.open && !_account.isSettled) ...[
             const SizedBox(height: 20),
             BaseButton(
               label: 'Solicitar la cuenta',
@@ -161,7 +161,7 @@ class _AccountHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Mesa ${attention.tableNumber}',
+                attention.placeLabel,
                 style: TextStyle(
                   fontSize: AppFonts.sizeMd,
                   fontWeight: FontWeight.w500,

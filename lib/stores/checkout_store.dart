@@ -52,6 +52,8 @@ class CheckoutReceiptItem {
 /// Comprobante del último pago (simulado) para la pantalla de resultado. Solo en memoria.
 class CheckoutReceipt {
   const CheckoutReceipt({
+    required this.attentionId,
+    required this.isPaymentRegistered,
     required this.code,
     required this.restaurantName,
     required this.mode,
@@ -66,6 +68,12 @@ class CheckoutReceipt {
     required this.createdAt,
   });
 
+  final String attentionId;
+
+  /// false = el restaurante recibió el pedido, pero no el pago.
+  final bool isPaymentRegistered;
+
+  /// Número del pedido en el restaurante.
   final String code;
   final String restaurantName;
   final FulfillmentMode mode;
