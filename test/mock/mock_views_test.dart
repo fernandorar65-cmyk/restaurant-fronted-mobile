@@ -81,6 +81,16 @@ void main() {
     await _pumpApp(tester, session: session, diner: DinerStore());
     await _openAll(tester, _ownerViews);
     await _openAccountMenuFromHome(tester);
+
+    // Funciones ocultas: ninguna entrada al pedido manual.
+    await _open(tester, Routes.siteOrders(_slug), 'Mesa 02');
+    expect(find.text('+ Pedido manual'), findsNothing);
+    await _open(tester, Routes.siteOrderDetail(_slug, 'att-1'), 'Cancelar atención');
+    expect(find.text('+ Agregar productos'), findsNothing);
+    await tester.tap(find.text('Cerrar'));
+    await _settle(tester);
+    await _open(tester, Routes.siteDashboard(_slug), 'Ver detalle');
+    expect(find.text('+ Pedido manual'), findsNothing);
     // Salir del portal hacia el lado del comensal tampoco falla.
     await _open(tester, Routes.home, 'Sazón del Puerto');
   });

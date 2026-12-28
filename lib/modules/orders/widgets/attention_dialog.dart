@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/errors/app_errors.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -210,7 +211,7 @@ class _AttentionDialogState extends State<AttentionDialog> {
                 ),
               ),
             ),
-          if (_isActive && canManage && _attention.fulfillmentMode == FulfillmentMode.dineIn)
+          if (Features.manualOrder && _isActive && canManage && _attention.fulfillmentMode == FulfillmentMode.dineIn)
             BaseButton(label: '+ Agregar productos', variant: 'primary', onPressed: () => Navigator.of(context).pop(addProductsResult)),
           BaseButton(label: 'Cerrar', onPressed: () => Navigator.of(context).pop()),
         ],

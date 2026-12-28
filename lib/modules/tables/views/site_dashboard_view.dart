@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../restaurants/site_context.dart';
+import '../../../core/config/features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
@@ -237,7 +238,7 @@ class _SiteDashboardViewState extends State<SiteDashboardView> {
           site: site,
           canManage: canManageOrders && table.status == TableStatus.active,
           onOpenAttention: (attention) => context.push(Routes.siteOrderDetail(site.slug, attention.id)),
-          onManualOrder: () => _openManualOrder(site, number),
+          onManualOrder: Features.manualOrder ? () => _openManualOrder(site, number) : null,
         ),
         TableQrPanel(
           table: table,

@@ -21,7 +21,7 @@ class TableAttentionPanel extends StatelessWidget {
     required this.site,
     required this.canManage,
     required this.onOpenAttention,
-    required this.onManualOrder,
+    this.onManualOrder,
   });
 
   /// null = la mesa no tiene atención abierta.
@@ -29,7 +29,9 @@ class TableAttentionPanel extends StatelessWidget {
   final RestaurantSite site;
   final bool canManage;
   final ValueChanged<AttentionWithProducts> onOpenAttention;
-  final VoidCallback onManualOrder;
+
+  /// null = no se ofrece el pedido manual.
+  final VoidCallback? onManualOrder;
 
   @override
   Widget build(BuildContext context) {
@@ -45,13 +47,14 @@ class TableAttentionPanel extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text('ATENCIÓN ACTIVA', style: AppFonts.eyebrow(color: c.onSurfaceVariant)),
-          if (canManage)
+          if (canManage && (attention != null || onManualOrder != null))
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
                 if (attention != null) BaseButton(label: 'Ver detalle', size: 'sm', onPressed: () => onOpenAttention(attention)),
-                BaseButton(label: '+ Pedido manual', size: 'sm', variant: 'primary', onPressed: onManualOrder),
+                if (onManualOrder != null)
+                  BaseButton(label: '+ Pedido manual', size: 'sm', variant: 'primary', onPressed: onManualOrder),
               ],
             ),
         ],

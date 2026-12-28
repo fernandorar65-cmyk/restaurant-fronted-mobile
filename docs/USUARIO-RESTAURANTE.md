@@ -43,8 +43,6 @@ Según los roles de los datos demo. El propietario puede crear otros y elegir su
 3. Lo marca como listo y después como entregado.
 4. En Cuentas registra el pago, si falta, y cierra la cuenta.
 
-El personal también puede registrar un pedido a mano: entra directo a cocina.
-
 | Estado del producto | Puede pasar a |
 |---|---|
 | Enviado | En preparación, Rechazado o Cancelado |
@@ -97,4 +95,4 @@ El personal también puede registrar un pedido a mano: entra directo a cocina.
 ## Pendiente
 
 - Mostrar la dirección y el teléfono en los pedidos de delivery.
-- La pantalla de Cocina existe, pero está desactivada (`Features.kitchenQueue`); cocina trabaja desde Pedidos.
+- Cocina y pedido manual existen, pero están ocultos: ver [FUNCIONES-OCULTAS.md](FUNCIONES-OCULTAS.md).

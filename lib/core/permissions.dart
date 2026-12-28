@@ -34,7 +34,7 @@ const Map<Permission, String> permissionLabel = {
   Permissions.usersManage: 'Usuarios y roles',
   Permissions.staffManage: 'Empleados',
   Permissions.sitesManage: 'Sala, mesas y QR',
-  Permissions.ordersManage: 'Gestión de pedidos y pedido manual',
+  Permissions.ordersManage: 'Gestión de pedidos',
   Permissions.kitchenManage: 'Cola de cocina',
   Permissions.menuManage: 'Menú y productos',
   Permissions.paymentsManage: 'Cuentas y cobros',

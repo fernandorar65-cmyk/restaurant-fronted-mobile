@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../restaurants/site_context.dart';
+import '../../../core/config/features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
@@ -266,7 +267,8 @@ class _SiteOrdersViewState extends State<SiteOrdersView> {
           selected: {_viewMode ?? 'board'},
           onSelectionChanged: (value) => setState(() => _viewMode = value.first),
         ),
-        BaseButton(label: '+ Pedido manual', variant: 'primary', onPressed: () => _openStaffOrder(null)),
+        if (Features.manualOrder)
+          BaseButton(label: '+ Pedido manual', variant: 'primary', onPressed: () => _openStaffOrder(null)),
       ],
     );
   }

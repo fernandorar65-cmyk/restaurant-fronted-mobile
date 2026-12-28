@@ -55,4 +55,4 @@ El personal (mozos, caja, administradores) usa este mismo portal y ve las seccio
 - [ ] Pantalla de carga
 - [ ] Página no encontrada
 - [ ] Sin acceso (portal)
-- [ ] Cocina (portal; desactivada por ahora con `Features.kitchenQueue`)
+- [ ] Cocina (portal; oculta: ver [FUNCIONES-OCULTAS.md](FUNCIONES-OCULTAS.md))

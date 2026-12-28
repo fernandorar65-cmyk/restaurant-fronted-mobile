@@ -30,7 +30,7 @@ Es una herramienta de trabajo que se usa de pie y con prisa: lo pendiente va pri
 
 ```text
 Pantalla "Gestión de pedidos". Barra inferior: Pedidos activo.
-Arriba, título y botón secundario "+ Pedido manual".
+Arriba, título.
 Sección "Por confirmar" con una tarjeta destacada: "Mesa 4 · Ronda 1", "Pedido por QR", "hace 2 min", los platos "1× Ceviche Clásico (Nota: poco picante, ají aparte)" y "1× Lomo Saltado al Wok", cada uno con la opción "Rechazar", y el botón principal "Confirmar ronda (2)".
 Debajo, selector "Tablero / Lista" y pestañas con contador: Nuevos 1, En preparación 3, Listos 2, Entregados 5. Pestaña activa: En preparación.
 Muestra tres comandas compactas con mesa, ronda, platos, minutos transcurridos y el botón "Marcar listo". Una está demorada (18 min) y lleva ícono y texto de advertencia.
@@ -42,10 +42,12 @@ Muestra tres comandas compactas con mesa, ronda, platos, minutos transcurridos y
 Hoja inferior "Mesa 4", sobre la pantalla de pedidos atenuada. Subtítulo "Abierta a las 1:05 p. m." y estado "Abierta".
 Productos agrupados por ronda. "Ronda 1 · 1:08 p. m. · Pedido por QR": Ceviche Clásico S/ 42.00 (Listo), Lomo Saltado al Wok S/ 48.00 (En preparación). "Ronda 2 · 1:20 p. m. · Cargado por Ana": Chicha Morada S/ 12.00 (Entregado).
 Cada producto en curso muestra su siguiente paso como botón y la opción "Cancelar".
-Abajo "Total cobrable S/ 102.00", enlace "Ver historial", botón principal "+ Agregar productos" y, separada y discreta, la acción de peligro "Cancelar atención".
+Abajo "Total cobrable S/ 102.00", enlace "Ver historial" y, separada y discreta, la acción de peligro "Cancelar atención".
 ```
 
 ### 1.3 Pedido manual
+
+> Función oculta, no diseñar por ahora: ver [FUNCIONES-OCULTAS.md](FUNCIONES-OCULTAS.md).
 
 ```text
 Hoja inferior "Cargar pedido para una mesa", para comensales que no usan el QR.
@@ -69,7 +71,7 @@ Plano de sala agrupado por piso: cada mesa es un bloque redondeado con su númer
 
 ```text
 Hoja inferior "Mesa 4 · M-4", con estado "Activa" y botones "Editar" y "Eliminar".
-Bloque "Atención activa": abierta a la 1:05 p. m., 3 productos, S/ 102.00, con "Ver detalle" y "+ Pedido manual".
+Bloque "Atención activa": abierta a la 1:05 p. m., 3 productos, S/ 102.00, con "Ver detalle".
 Selector "Piso: Planta baja".
 Bloque "QR de la mesa": código QR, estado "QR activo", y acciones "Copiar enlace", "Regenerar QR" y "Desactivar QR".
 ```
