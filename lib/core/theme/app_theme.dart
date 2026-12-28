@@ -19,10 +19,11 @@ class AppFonts {
   static const double sizeXxl = 24;
 
   static TextStyle headline({double? fontSize, FontWeight fontWeight = FontWeight.w700, Color? color, double? height}) =>
-      TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: color, height: height, letterSpacing: -0.3);
+      TextStyle(fontFamily: family, fontSize: fontSize, fontWeight: fontWeight, color: color, height: height, letterSpacing: -0.3);
 
   /// Título de página o de sección: 800, tracking ≈ -0,025 × tamaño. Color recomendado: `colors.heading`.
   static TextStyle title({double fontSize = 20, Color? color, double? height}) => TextStyle(
+        fontFamily: family,
         fontSize: fontSize,
         fontWeight: FontWeight.w800,
         color: color,
@@ -31,10 +32,10 @@ class AppFonts {
       );
 
   static TextStyle label({double? fontSize, FontWeight fontWeight = FontWeight.w600, Color? color, double? letterSpacing}) =>
-      TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: color, letterSpacing: letterSpacing);
+      TextStyle(fontFamily: family, fontSize: fontSize, fontWeight: fontWeight, color: color, letterSpacing: letterSpacing);
 
   static TextStyle body({double? fontSize, FontWeight? fontWeight, Color? color, double? height}) =>
-      TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: color, height: height);
+      TextStyle(fontFamily: family, fontSize: fontSize, fontWeight: fontWeight, color: color, height: height);
 
   /// Etiqueta en mayúsculas con tracking ("tracking-widest uppercase").
   static TextStyle eyebrow({Color? color, double fontSize = 11}) =>
@@ -186,7 +187,7 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         minVerticalPadding: 10,
         titleTextStyle: AppFonts.label(fontSize: 16, fontWeight: FontWeight.w500, color: c.onSurface),
-        subtitleTextStyle: TextStyle(fontSize: 14, color: c.onSurfaceVariant),
+        subtitleTextStyle: AppFonts.body(fontSize: 14, color: c.onSurfaceVariant),
       ),
       cardTheme: CardThemeData(
         color: c.surfaceContainerLowest,
