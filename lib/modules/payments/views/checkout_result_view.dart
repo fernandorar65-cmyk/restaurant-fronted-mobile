@@ -150,21 +150,22 @@ class _CheckoutResultViewState extends State<CheckoutResultView> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(color: c.warningContainer, borderRadius: BorderRadius.circular(12)),
                 child: Text(
-                  'Vista de demostración: no se realizó ningún cobro y el pedido todavía no llega al restaurante. '
-                  'Se conectará con el sistema de pagos y el backend más adelante.',
+                  receipt.isPaymentRegistered
+                      ? 'Vista de demostración: el restaurante recibió tu pedido, pero no se realizó ningún cobro real.'
+                      : 'El restaurante recibió tu pedido, pero no pudimos anotar tu pago. Muestra este comprobante al personal.',
                   style: TextStyle(fontSize: 12, color: c.onWarningContainer),
                 ),
               ),
               const SizedBox(height: 20),
               BaseButton(
-                label: 'Volver a la carta',
+                label: 'Ver mi pedido',
                 variant: 'primary',
                 size: 'lg',
                 block: true,
-                onPressed: () => context.go(diner.menuRoute),
+                onPressed: () => context.go(Routes.orderStatus(receipt.attentionId)),
               ),
               const SizedBox(height: 8),
-              BaseButton(label: 'Ir al inicio', size: 'lg', block: true, onPressed: () => context.go(Routes.home)),
+              BaseButton(label: 'Volver a la carta', size: 'lg', block: true, onPressed: () => context.go(diner.menuRoute)),
             ],
           ),
         ),

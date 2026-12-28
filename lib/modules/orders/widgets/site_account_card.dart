@@ -95,7 +95,7 @@ class _AccountHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Mesa ${attention.tableNumber}', style: AppFonts.headline(fontSize: AppFonts.sizeLg, color: c.onSurface)),
+              Text(attention.placeLabel, style: AppFonts.headline(fontSize: AppFonts.sizeLg, color: c.onSurface)),
               if (guestName.isNotEmpty) Text(guestName, style: TextStyle(fontSize: AppFonts.sizeSm, color: c.onSurfaceVariant)),
             ],
           ),

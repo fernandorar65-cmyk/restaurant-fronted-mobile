@@ -6,6 +6,7 @@ import '../../core/utils/time.dart';
 import '../../stores/diner_store.dart';
 import '../menus/api.dart' as menus_api;
 import '../menus/types.dart';
+import '../payments/checkout.dart';
 import 'api.dart' show isAttentionActive;
 import 'customer_api.dart' as customer_api;
 import 'order_status_labels.dart';
@@ -51,6 +52,8 @@ class OrderStatusController extends ChangeNotifier {
 
   List<OrderedProduct> get products => _products;
 
+  FulfillmentMode get mode => _attention?.fulfillmentMode ?? FulfillmentMode.dineIn;
+
   bool get isActive => _attention != null && isAttentionActive(_attention!);
 
   /// La atención terminó: ya no hay cambios que consultar.
@@ -59,6 +62,7 @@ class OrderStatusController extends ChangeNotifier {
   /// El pedido es de la mesa donde está sentado el comensal.
   bool get isMyTable =>
       _attention != null &&
+      mode == FulfillmentMode.dineIn &&
       diner.isReadyToOrder &&
       diner.restaurantId == _attention!.restaurantId &&
       diner.tableNumber == _attention!.tableNumber;
@@ -71,11 +75,16 @@ class OrderStatusController extends ChangeNotifier {
     if (statuses.contains(OrderedProductStatus.ready)) return (title: 'Tu pedido está listo', text: 'En preparación');
     if (statuses.contains(OrderedProductStatus.preparing)) return (title: 'Tu pedido está en cocina', text: 'En preparación');
     if (statuses.contains(OrderedProductStatus.sent)) return (title: 'Tu pedido fue recibido', text: 'Recibido');
-    if (statuses.isNotEmpty) return (title: 'Tu pedido ya está en la mesa', text: 'En tu mesa');
+    if (statuses.isNotEmpty) return _deliveredSummary;
     return (title: 'Aún no hay productos', text: 'Elige algo de la carta para empezar.');
   }
 
-  /// Paso alcanzado: 0 recibida, 1 preparando, 2 en la mesa.
+  OrderSummary get _deliveredSummary => switch (mode) {
+        FulfillmentMode.dineIn => (title: 'Tu pedido ya está en la mesa', text: 'En tu mesa'),
+        FulfillmentMode.pickup || FulfillmentMode.delivery => (title: 'Tu pedido fue entregado', text: 'Entregado'),
+      };
+
+  /// Paso alcanzado: 0 recibida, 1 preparando, 2 entregada.
   int get progressStep {
     final statuses = _billable.map((product) => product.status);
     if (statuses.isEmpty || statuses.every((status) => status == OrderedProductStatus.sent)) return 0;
@@ -126,6 +135,7 @@ class OrderStatusController extends ChangeNotifier {
         if (!_isCurrent(id)) return;
       }
 
+      if (attention == null) _forgetAttention(id);
       _attention = attention;
       _products = detail?.products ?? const [];
       _estimatedReadyAt = detail?.estimatedReadyAt;
@@ -147,7 +157,16 @@ class OrderStatusController extends ChangeNotifier {
 
   /// Al terminar, el comensal deja la mesa si el pedido era de la suya.
   void finishVisit() {
-    if (isMyTable) diner.leaveTable();
+    if (isMyTable) {
+      diner.leaveTable();
+    } else {
+      _forgetAttention(_attentionId);
+    }
+  }
+
+  /// Mi pedido deja de apuntar a un pedido terminado o que ya no existe.
+  void _forgetAttention(String? id) {
+    if (id != null && diner.attentionId == id) diner.setAttention(null);
   }
 
   bool _isCurrent(String id) => !_disposed && id == _attentionId;

@@ -108,7 +108,7 @@ void main() {
 
     fake.updateError = Exception('x');
     await controller.advance(
-      AdvancePayload(key: 'k', tableNumber: '1', products: [siteProduct('p1')], to: OrderedProductStatus.preparing),
+      AdvancePayload(key: 'k', placeLabel: 'Mesa 1', products: [siteProduct('p1')], to: OrderedProductStatus.preparing),
       onUpdated: (_) => fail('no debe avisar'),
     );
     await controller.reload();

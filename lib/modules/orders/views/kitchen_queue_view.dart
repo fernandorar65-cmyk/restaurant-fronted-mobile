@@ -25,10 +25,10 @@ import '../types.dart';
 import '../../../widgets/base/service_ui.dart';
 
 class _KitchenItem {
-  const _KitchenItem({required this.product, required this.tableNumber, required this.since});
+  const _KitchenItem({required this.product, required this.place, required this.since});
 
   final OrderedProduct product;
-  final String tableNumber;
+  final String place;
 
   /// Desde cuándo está en cocina (pasó a "en preparación"): mide la demora.
   final String since;
@@ -115,12 +115,12 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
     final attentions = latest ?? await fetchAttentionsWithProductsBySite(id);
     final preparing = [
       for (final attention in attentions.where(isAttentionActive))
-        for (final product in attention.products.where((product) => product.status == OrderedProductStatus.preparing)) (product: product, table: attention.tableNumber),
+        for (final product in attention.products.where((product) => product.status == OrderedProductStatus.preparing)) (product: product, place: attention.placeLabel),
     ];
     // Solo el historial de lo que está en preparación, no el de toda la cadena.
     final since = statusSinceMap(await fetchOrderedProductsHistory([for (final item in preparing) item.product.id]));
     final items = [
-      for (final item in preparing) _KitchenItem(product: item.product, tableNumber: item.table, since: since[item.product.id] ?? item.product.requestedAt),
+      for (final item in preparing) _KitchenItem(product: item.product, place: item.place, since: since[item.product.id] ?? item.product.requestedAt),
     ]..sort((a, b) => a.since.compareTo(b.since));
 
     if (mounted) setState(() => _items = items);
@@ -148,7 +148,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
 
     try {
       await updateOrderedProductStatus(item.product, OrderedProductStatus.ready, _staffName);
-      toast.show('Mesa ${item.tableNumber}: ${item.product.name} listo', tone: 'success');
+      toast.show('${item.place}: ${item.product.name} listo', tone: 'success');
     } catch (error) {
       if (mounted) setState(() => _actionError = errorMessage(error, 'No se pudo actualizar la comanda.'));
 
@@ -255,7 +255,7 @@ class _KitchenQueueViewState extends State<KitchenQueueView> {
             children: [
               Expanded(
                 child: Text(
-                  'Mesa ${item.tableNumber}',
+                  item.place,
                   style: AppFonts.headline(fontSize: 26, fontWeight: FontWeight.w700, color: c.onSurface),
                 ),
               ),

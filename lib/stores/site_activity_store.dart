@@ -28,11 +28,11 @@ class SiteActivityCounts {
   static const empty = SiteActivityCounts(incoming: 0, kitchen: 0, ready: 0, accountRequested: 0);
 }
 
-class _TableProduct {
-  const _TableProduct(this.product, this.table);
+class _PlacedProduct {
+  const _PlacedProduct(this.product, this.place);
 
   final OrderedProduct product;
-  final String table;
+  final String place;
 }
 
 class _Seen {
@@ -90,7 +90,7 @@ class SiteActivityStore extends ChangeNotifier with WidgetsBindingObserver {
     // Solo cuenta lo que sigue en curso: lo de atenciones cerradas o canceladas ya no requiere acción.
     final products = attentions
         .where(isAttentionActive)
-        .expand((attention) => attention.products.map((product) => _TableProduct(product, attention.tableNumber)))
+        .expand((attention) => attention.products.map((product) => _PlacedProduct(product, attention.placeLabel)))
         .toList();
     final sent = products.where((item) => item.product.status == OrderedProductStatus.sent).toList();
     final preparing = products.where((item) => item.product.status == OrderedProductStatus.preparing).toList();
@@ -121,11 +121,11 @@ class SiteActivityStore extends ChangeNotifier with WidgetsBindingObserver {
       final newInKitchen = preparing.where((item) => !seen.preparing.contains(item.product.id)).toList();
       final newReady = ready.where((item) => !seen.ready.contains(item.product.id)).toList();
       final newAccounts = accountRequested.where((attention) => !seen.account.contains(attention.id)).toList();
-      String tables(List<_TableProduct> items) => items.map((item) => item.table).toSet().join(', ');
+      String places(List<_PlacedProduct> items) => items.map((item) => item.place).toSet().join(', ');
 
       if (newSent.isNotEmpty && session.can('orders.manage')) {
         toast.show(
-          'Nuevo pedido · Mesa ${tables(newSent)}',
+          'Nuevo pedido · ${places(newSent)}',
           message: '${newSent.length} producto(s) esperando confirmación.',
           tone: 'warning',
           sound: true,
@@ -134,7 +134,7 @@ class SiteActivityStore extends ChangeNotifier with WidgetsBindingObserver {
 
       if (newInKitchen.isNotEmpty && session.can('kitchen.manage')) {
         toast.show(
-          'Nueva comanda en cocina · Mesa ${tables(newInKitchen)}',
+          'Nueva comanda en cocina · ${places(newInKitchen)}',
           message: '${newInKitchen.length} producto(s) para preparar.',
           sound: true,
         );
@@ -142,7 +142,7 @@ class SiteActivityStore extends ChangeNotifier with WidgetsBindingObserver {
 
       if (newReady.isNotEmpty && session.can('orders.manage')) {
         toast.show(
-          'Listo para servir · Mesa ${tables(newReady)}',
+          'Listo para servir · ${places(newReady)}',
           message: '${newReady.length} producto(s) esperan en el pase.',
           tone: 'success',
           sound: true,
@@ -151,7 +151,7 @@ class SiteActivityStore extends ChangeNotifier with WidgetsBindingObserver {
 
       if (newAccounts.isNotEmpty && session.can('payments.manage')) {
         toast.show(
-          'Cuenta solicitada · Mesa ${newAccounts.map((attention) => attention.tableNumber).join(', ')}',
+          'Cuenta solicitada · ${newAccounts.map((attention) => attention.placeLabel).join(', ')}',
           tone: 'warning',
           sound: true,
         );

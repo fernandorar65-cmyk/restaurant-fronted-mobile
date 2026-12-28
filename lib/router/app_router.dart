@@ -28,6 +28,7 @@ import '../modules/inventory/views/site_supplies_view.dart';
 import '../modules/landing/views/restaurant_landing_view.dart';
 import '../modules/menus/views/menu_view.dart';
 import '../modules/menus/views/site_menu_view.dart';
+import '../modules/orders/checkout_order.dart';
 import '../modules/orders/views/cart_view.dart';
 import '../modules/orders/views/kitchen_queue_view.dart';
 import '../modules/orders/views/order_status_view.dart';
@@ -194,7 +195,10 @@ GoRouter createRouter({required SessionStore session, required DinerStore diner}
           GoRoute(
             path: '/pago/:method',
             name: 'checkout-method',
-            builder: (context, state) => PaymentMethodView(method: state.pathParameters['method']!),
+            builder: (context, state) => PaymentMethodView(
+              method: state.pathParameters['method']!,
+              placeOrder: placeCheckoutOrder,
+            ),
           ),
           GoRoute(
             path: '/orders/:attentionId',

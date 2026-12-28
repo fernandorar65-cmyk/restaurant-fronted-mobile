@@ -189,7 +189,7 @@ SiteMetrics computeSiteMetrics({
       .where((attention) => attention.closedAt != null && attention.closedAt!.isNotEmpty)
       .map((attention) => _minutesBetween(attention.openedAt, attention.closedAt ?? attention.openedAt))
       .toList();
-  final tablesUsed = periodAttentions.map((attention) => attention.tableNumber).toSet().length;
+  final tablesUsed = periodAttentions.map((attention) => attention.tableNumber).where((table) => table.isNotEmpty).toSet().length;
 
   final closedIds = closed.map((attention) => attention.id).toSet();
   final paidByAttention = <String, double>{};

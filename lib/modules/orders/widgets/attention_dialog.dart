@@ -16,6 +16,7 @@ import '../../../widgets/feedback/inline_notice.dart';
 import '../api.dart';
 import '../order_status_labels.dart';
 import '../rounds.dart';
+import '../../payments/checkout.dart';
 import '../types.dart';
 import '../../../widgets/base/service_ui.dart';
 
@@ -144,7 +145,7 @@ class _AttentionDialogState extends State<AttentionDialog> {
 
     try {
       await cancelAttention(_attention, _staffName, _cancelReason.text);
-      toast.show('Atención de la mesa ${_attention.tableNumber} cancelada', tone: 'info');
+      toast.show('${_attention.placeLabel}: atención cancelada', tone: 'info');
       await widget.onChanged();
       navigator.pop();
     } catch (error) {
@@ -182,8 +183,8 @@ class _AttentionDialogState extends State<AttentionDialog> {
     final canManage = session.can('orders.manage');
 
     return BaseDialogFrame(
-      eyebrow: 'Atención de mesa',
-      title: 'Mesa ${_attention.tableNumber}',
+      eyebrow: 'Atención',
+      title: _attention.placeLabel,
       subtitle: 'Abierta a las ${formatTime(_attention.openedAt, widget.timezone)}',
       footer: Wrap(
         spacing: 8,
@@ -209,7 +210,7 @@ class _AttentionDialogState extends State<AttentionDialog> {
                 ),
               ),
             ),
-          if (_isActive && canManage)
+          if (_isActive && canManage && _attention.fulfillmentMode == FulfillmentMode.dineIn)
             BaseButton(label: '+ Agregar productos', variant: 'primary', onPressed: () => Navigator.of(context).pop(addProductsResult)),
           BaseButton(label: 'Cerrar', onPressed: () => Navigator.of(context).pop()),
         ],

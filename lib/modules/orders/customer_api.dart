@@ -3,9 +3,17 @@ import 'dart:math';
 import '../../core/http/http_client.dart';
 import '../../core/utils/json.dart';
 import '../../stores/diner_store.dart';
+import '../payments/checkout.dart';
 import 'api.dart';
 import 'pending_order.dart';
 import 'types.dart';
+
+/// Respuestas 4xx que no aclaran si un envío anterior llegó.
+const Set<int> _inconclusiveStatuses = {401, 408, 425, 429};
+
+/// El servidor respondió que no acepta el pedido. Sin conexión o con un error suyo no se sabe.
+bool wasOrderRejected(Object error) =>
+    error is HttpError && error.status >= 400 && error.status < 500 && !_inconclusiveStatuses.contains(error.status);
 
 final Random _random = Random.secure();
 
@@ -60,17 +68,26 @@ String _iso(Object? value) {
   return '';
 }
 
-Attention _toAttention(JsonMap json, {required String tableNumber}) => Attention(
-      id: asId(json['id']),
-      restaurantId: asId(json['restaurantId']),
-      tableNumber: tableNumber,
-      status: AttentionStatus.fromApi(json['status']) ?? AttentionStatus.open,
-      openedAt: _iso(json['openedAt']),
-      closedAt: asStringOrNull(json['closedAt']),
-      customerId: asStringOrNull(json['customerUserId']),
-      cancellationReason: asStringOrNull(json['cancellationReason']),
-      attentionNumber: asStringOrNull(json['attentionNumber']),
-    );
+/// El API no informa el número de mesa: se usa [tableNumber], el de la mesa del comensal.
+Attention _toAttention(JsonMap json, {required String tableNumber}) {
+  final mode = FulfillmentMode.fromApi(json['fulfillmentMode']) ?? FulfillmentMode.dineIn;
+
+  return Attention(
+    id: asId(json['id']),
+    restaurantId: asId(json['restaurantId']),
+    tableNumber: switch (mode) {
+      FulfillmentMode.dineIn => tableNumber.isNotEmpty ? tableNumber : asString(json['tableNumber']),
+      _ => '',
+    },
+    fulfillmentMode: mode,
+    status: AttentionStatus.fromApi(json['status']) ?? AttentionStatus.open,
+    openedAt: _iso(json['openedAt']),
+    closedAt: asStringOrNull(json['closedAt']),
+    customerId: asStringOrNull(json['customerUserId']),
+    cancellationReason: asStringOrNull(json['cancellationReason']),
+    attentionNumber: asStringOrNull(json['attentionNumber']),
+  );
+}
 
 OrderedProduct _toProduct(JsonMap json, {required String attentionId, required String restaurantId, required String batchId, required String requestedAt}) {
   final quantity = asInt(json['quantity'], 1);
@@ -134,7 +151,7 @@ Future<CustomerAttentionDetail> submitDinerOrder(DinerStore diner, PendingOrder 
   final items = order.lines.map((line) => line.toJson()).toList();
   final attentionId = diner.attentionId;
 
-  if (attentionId != null && attentionId.isNotEmpty && (diner.guestToken != null || diner.customer != null)) {
+  if (attentionId != null && attentionId.isNotEmpty && diner.attentionAtTable && (diner.guestToken != null || diner.customer != null)) {
     try {
       await _dinerHttp(
         diner,
@@ -152,17 +169,17 @@ Future<CustomerAttentionDetail> submitDinerOrder(DinerStore diner, PendingOrder 
     }
   }
 
-  final data = asMap(await _dinerHttp(
-    diner,
-    '/api/v1/attentions',
-    method: 'POST',
-    body: {
-      'fulfillmentMode': 'DINE_IN',
-      'qrToken': order.qrToken,
-      'requestId': order.requestId,
-      'items': items,
-    },
-  ));
+  return startDinerAttention(diner, {
+    'fulfillmentMode': FulfillmentMode.dineIn.apiValue,
+    'qrToken': order.qrToken,
+    'requestId': order.requestId,
+    'items': items,
+  });
+}
+
+/// Abre una atención con su primer pedido y guarda el acceso del invitado.
+Future<CustomerAttentionDetail> startDinerAttention(DinerStore diner, JsonMap body) async {
+  final data = asMap(await _dinerHttp(diner, '/api/v1/attentions', method: 'POST', body: body));
 
   final detail = _toDetail(data, tableNumber: diner.tableNumber ?? '');
   if (detail.guestToken != null && detail.guestToken!.isNotEmpty) {

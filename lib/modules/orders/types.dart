@@ -1,4 +1,5 @@
 import '../../core/utils/json.dart';
+import '../payments/checkout.dart';
 
 enum AttentionStatus with JsonEnum {
   open('open', apiValue: 'OPEN'),
@@ -29,10 +30,13 @@ class Attention {
     this.customerId,
     this.cancellationReason,
     this.attentionNumber,
+    this.fulfillmentMode = FulfillmentMode.dineIn,
   });
 
   final String id;
   final String restaurantId;
+
+  /// Vacío si el pedido no es de una mesa.
   final String tableNumber;
   final AttentionStatus status;
   final String openedAt;
@@ -45,6 +49,14 @@ class Attention {
 
   /// Código corto de la atención (`A-7KX2QF`). Null en el modelo anterior.
   final String? attentionNumber;
+  final FulfillmentMode fulfillmentMode;
+
+  /// Dónde se entrega, para mostrar: "Mesa 04", "Recojo 00012" o "Delivery 00012".
+  String get placeLabel => switch (fulfillmentMode) {
+    FulfillmentMode.dineIn => tableNumber.isEmpty ? 'En mesa' : 'Mesa $tableNumber',
+    FulfillmentMode.pickup => 'Recojo ${attentionNumber ?? ''}'.trim(),
+    FulfillmentMode.delivery => 'Delivery ${attentionNumber ?? ''}'.trim(),
+  };
 
   factory Attention.fromJson(JsonMap json) => Attention(
     id: asId(json['id']),
@@ -57,6 +69,7 @@ class Attention {
     customerId: json['customerId'] is String ? json['customerId'] as String : null,
     cancellationReason: json['cancellationReason'] is String ? json['cancellationReason'] as String : null,
     attentionNumber: asStringOrNull(json['attentionNumber']),
+    fulfillmentMode: asEnumOrNull(FulfillmentMode.values, json['fulfillmentMode']) ?? FulfillmentMode.dineIn,
   );
 
   JsonMap toJson() => {
@@ -70,6 +83,7 @@ class Attention {
     'customerId': customerId,
     'cancellationReason': cancellationReason,
     'attentionNumber': attentionNumber,
+    'fulfillmentMode': fulfillmentMode.value,
   };
 
   Attention copyWith({
@@ -83,6 +97,7 @@ class Attention {
     String? customerId,
     String? cancellationReason,
     String? attentionNumber,
+    FulfillmentMode? fulfillmentMode,
   }) => Attention(
     id: id ?? this.id,
     restaurantId: restaurantId ?? this.restaurantId,
@@ -94,6 +109,7 @@ class Attention {
     customerId: customerId ?? this.customerId,
     cancellationReason: cancellationReason ?? this.cancellationReason,
     attentionNumber: attentionNumber ?? this.attentionNumber,
+    fulfillmentMode: fulfillmentMode ?? this.fulfillmentMode,
   );
 }
 
@@ -281,6 +297,7 @@ class AttentionWithProducts extends Attention {
     super.customerId,
     super.cancellationReason,
     super.attentionNumber,
+    super.fulfillmentMode,
     required this.products,
   });
 
@@ -297,6 +314,7 @@ class AttentionWithProducts extends Attention {
     customerId: attention.customerId,
     cancellationReason: attention.cancellationReason,
     attentionNumber: attention.attentionNumber,
+    fulfillmentMode: attention.fulfillmentMode,
     products: products,
   );
 

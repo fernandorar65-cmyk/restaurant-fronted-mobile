@@ -56,6 +56,9 @@ class CustomerAccountController extends ChangeNotifier {
 
   AccountSummary get account => computeAccount(_products, _payments);
 
+  /// Todo lo pedido ya está pagado: no hay cuenta que solicitar.
+  bool get isSettled => account.total > 0 && account.remaining <= 0;
+
   List<OrderedProduct> get discardedProducts =>
       _products.where((product) => product.status == OrderedProductStatus.rejected || product.status == OrderedProductStatus.cancelled).toList();
 

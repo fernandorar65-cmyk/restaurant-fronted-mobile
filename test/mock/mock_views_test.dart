@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -109,6 +110,48 @@ void main() {
       ..setMode(FulfillmentMode.dineIn);
 
     await _openAll(tester, _dinerViews);
+  });
+
+  testWidgets('el pedido pagado aparece en Mi pedido y le llega al restaurante', (tester) async {
+    final account = demoStaffAccounts.first;
+    final session = SessionStore();
+    session.setSession(await login(LoginPayload(email: account.email, password: account.password)));
+    final diner = DinerStore();
+
+    await _pumpApp(tester, session: session, diner: diner);
+    await _open(tester, Routes.menu(_slug), 'Ceviche clásico');
+
+    final context = rootNavigatorKey.currentContext!;
+    context.read<CartStore>().addItem(productId: 'sede-1-ceviche-clasico', name: 'Ceviche clásico', price: 42);
+    context.read<CheckoutStore>()
+      ..ensureRestaurant(demoTable.restaurantId)
+      ..contact = CheckoutContact(name: 'Camila', phone: '999888777')
+      ..delivery = DeliveryDetails(address: 'Av. Larco 123')
+      ..setMode(FulfillmentMode.delivery);
+
+    await _open(tester, Routes.checkoutMethod('yape'), 'Ya pagué');
+    await tester.enterText(find.byType(TextField), '12345678');
+    await tester.tap(find.text('Ya pagué'));
+    await tester.pump(const Duration(milliseconds: 1500));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Ver mi pedido'));
+    await _settle(tester);
+    expect(find.text('Tu pedido fue recibido'), findsOneWidget);
+    expect(find.textContaining('Ceviche clásico'), findsOneWidget);
+
+    await _open(tester, Routes.menu(_slug), 'Ceviche clásico');
+    await tester.tap(find.text('Mi pedido'));
+    await _settle(tester);
+    expect(find.text('Tu pedido fue recibido'), findsOneWidget);
+
+    await _open(tester, Routes.orderAccount(diner.attentionId!), 'Delivery');
+    expect(find.text('Solicitar la cuenta'), findsNothing);
+    await _open(tester, Routes.siteOrders(_slug), 'Delivery');
+    await _open(tester, Routes.siteAccounts(_slug), 'Delivery');
+    // Sale del portal para que deje de consultar la sede antes de cerrar la app.
+    await _open(tester, Routes.home, 'Sazón del Puerto');
   });
 }
 

@@ -4,14 +4,19 @@ import 'types.dart';
 
 /// Cómo recibe el comensal su pedido.
 enum FulfillmentMode with JsonEnum {
-  dineIn('dine-in'),
-  pickup('pickup'),
-  delivery('delivery');
+  dineIn('dine-in', apiValue: 'DINE_IN'),
+  pickup('pickup', apiValue: 'PICKUP'),
+  delivery('delivery', apiValue: 'DELIVERY');
 
-  const FulfillmentMode(this.value);
+  const FulfillmentMode(this.value, {required this.apiValue});
 
   @override
   final String value;
+
+  /// Valor del API NestJS.
+  final String apiValue;
+
+  static FulfillmentMode? fromApi(Object? raw) => values.where((item) => item.apiValue == raw).firstOrNull;
 }
 
 const Map<FulfillmentMode, String> fulfillmentLabel = {

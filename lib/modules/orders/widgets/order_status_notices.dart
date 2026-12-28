@@ -40,9 +40,9 @@ class OrderStatusBillRequested extends StatelessWidget {
 
 /// Despedida cuando la cuenta de la mesa quedó saldada.
 class OrderStatusClosed extends StatelessWidget {
-  const OrderStatusClosed({super.key, required this.tableNumber, required this.onOpenAccount, required this.onFinish});
+  const OrderStatusClosed({super.key, required this.placeLabel, required this.onOpenAccount, required this.onFinish});
 
-  final String tableNumber;
+  final String placeLabel;
   final VoidCallback onOpenAccount;
   final VoidCallback onFinish;
 
@@ -63,7 +63,7 @@ class OrderStatusClosed extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'La cuenta de la mesa $tableNumber quedó saldada.',
+            'La cuenta quedó saldada · $placeLabel',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppFonts.sizeMd, color: c.onSuccessContainer),
           ),

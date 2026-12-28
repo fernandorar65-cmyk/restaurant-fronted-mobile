@@ -2,6 +2,7 @@ import '../../core/utils/json.dart';
 import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
 import '../../modules/orders/types.dart';
+import '../../modules/payments/checkout.dart';
 import '../mock_api_exception.dart';
 import '../mock_database.dart';
 import '../mock_request.dart';
@@ -16,12 +17,12 @@ const Map<OrderedProductStatus, String> _apiStatus = {
   OrderedProductStatus.cancelled: 'CANCELLED',
 };
 
-/// Primer pedido desde el QR: abre la atención de la mesa o se une a la que ya existe.
+/// Primer pedido del comensal. En mesa abre la atención o se une a la que ya existe;
+/// en recojo y delivery abre siempre una propia.
 JsonMap createAttention(MockDatabase database, MockRequest request) {
-  final (:restaurantId, :tableNumber) = _tableOf(database, asString(request.body['qrToken']));
-  final attention = database.table('attentions').where((row) =>
-          row['restaurantId'] == restaurantId && row['tableNumber'] == tableNumber && _isActive(row)).firstOrNull ??
-      _openAttention(database, restaurantId, tableNumber, customerId: _customerId(database, request));
+  final mode = FulfillmentMode.fromApi(request.body['fulfillmentMode']) ?? FulfillmentMode.dineIn;
+  final attention = _attentionOfBatch(database, asString(request.body['requestId'])) ??
+      (mode == FulfillmentMode.dineIn ? _tableAttention(database, request) : _takeawayAttention(database, request, mode));
 
   _addItems(database, request, attention);
   final id = asId(attention['id']);
@@ -52,6 +53,8 @@ JsonMap attentionDetail(MockDatabase database, String id) {
     ...attention,
     'status': asEnumOrNull(AttentionStatus.values, attention['status'])?.apiValue,
     'customerUserId': attention['customerId'],
+    'fulfillmentMode':
+        (asEnumOrNull(FulfillmentMode.values, attention['fulfillmentMode']) ?? FulfillmentMode.dineIn).apiValue,
     'orders': [
       for (final MapEntry(key: batchId, value: products) in batches.entries)
         {'id': batchId, 'submittedAt': products.first['requestedAt'], 'items': products.map(_itemDto).toList()},
@@ -73,6 +76,54 @@ bool _isActive(JsonMap attention) =>
 String? _customerId(MockDatabase database, MockRequest request) =>
     asStringOrNull(MockAccount.customer.find(database, request.token)?['id']);
 
+/// Un reintento con el mismo `requestId` devuelve la atención original.
+JsonMap? _attentionOfBatch(MockDatabase database, String batchId) {
+  final product = database.table('orderedProducts').where((row) => row['batchId'] == batchId).firstOrNull;
+  return product == null ? null : database.findById('attentions', asId(product['attentionId']));
+}
+
+JsonMap _tableAttention(MockDatabase database, MockRequest request) {
+  final qrToken = asString(request.body['qrToken']);
+  final (:restaurantId, :tableNumber) = qrToken.isNotEmpty
+      ? _tableOf(database, qrToken)
+      : _tableByCode(database, asId(request.body['restaurantId']), asString(request.body['tableCode']));
+
+  return database.table('attentions').where((row) =>
+          row['restaurantId'] == restaurantId && row['tableNumber'] == tableNumber && _isActive(row)).firstOrNull ??
+      _openAttention(database, restaurantId, tableNumber: tableNumber, customerId: _customerId(database, request));
+}
+
+JsonMap _takeawayAttention(MockDatabase database, MockRequest request, FulfillmentMode mode) {
+  final fulfillment = asMap(request.body['fulfillment']);
+
+  if (mode == FulfillmentMode.delivery && asString(fulfillment['deliveryAddress']).isEmpty) {
+    throw const MockApiException(422, 'DELIVERY_ADDRESS_REQUIRED', 'Ingresa la dirección de entrega.');
+  }
+
+  final restaurant = database.require('restaurants', asId(request.body['restaurantId']));
+  return _openAttention(
+    database,
+    asId(restaurant['id']),
+    mode: mode,
+    fulfillment: {...fulfillment, 'type': mode.apiValue, 'status': 'PENDING'},
+    customerId: _customerId(database, request),
+  );
+}
+
+/// Código escrito a mano: "1", "01" y "T-01" son la misma mesa.
+({String restaurantId, String tableNumber}) _tableByCode(MockDatabase database, String restaurantId, String code) {
+  int? numberOf(String text) => int.tryParse(text.replaceAll(RegExp(r'\D'), ''));
+  final wanted = numberOf(code);
+
+  for (final operation in database.table('siteOperations').where((row) => row['restaurantId'] == restaurantId)) {
+    for (final table in asMapList(operation['tables'])) {
+      final number = asString(table['number']);
+      if (wanted != null && numberOf(number) == wanted) return (restaurantId: restaurantId, tableNumber: number);
+    }
+  }
+  throw MockApiException(404, 'TABLE_NOT_FOUND', 'La mesa $code no existe en esta sede.');
+}
+
 ({String restaurantId, String tableNumber}) _tableOf(MockDatabase database, String qrToken) {
   for (final operation in database.table('siteOperations')) {
     for (final table in asMapList(operation['tables'])) {
@@ -84,7 +135,14 @@ String? _customerId(MockDatabase database, MockRequest request) =>
   throw const MockApiException(404, 'INVALID_QR', 'Este código QR no es válido o fue desactivado.');
 }
 
-JsonMap _openAttention(MockDatabase database, String restaurantId, String tableNumber, {String? customerId}) {
+JsonMap _openAttention(
+  MockDatabase database,
+  String restaurantId, {
+  String tableNumber = '',
+  FulfillmentMode mode = FulfillmentMode.dineIn,
+  JsonMap? fulfillment,
+  String? customerId,
+}) {
   final attention = database.insert('attentions', {
     'restaurantId': restaurantId,
     'tableNumber': tableNumber,
@@ -92,7 +150,9 @@ JsonMap _openAttention(MockDatabase database, String restaurantId, String tableN
     'status': AttentionStatus.open.value,
     'openedAt': nowIso(),
     'closedAt': null,
-    'guestName': null,
+    'guestName': asStringOrNull(fulfillment?['customerName']),
+    'fulfillmentMode': mode.value,
+    'fulfillment': fulfillment,
     'customerId': customerId,
     'cancellationReason': null,
   });

@@ -3,19 +3,25 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../payments/checkout.dart';
 import '../order_status_controller.dart';
 
-const List<String> _steps = ['Recibida', 'Preparando', 'En tu mesa'];
+List<String> _stepsOf(FulfillmentMode mode) => [
+      'Recibida',
+      'Preparando',
+      mode == FulfillmentMode.dineIn ? 'En tu mesa' : 'Entregada',
+    ];
 
 /// Tarjeta con el estado del pedido, el tiempo estimado y el avance.
 class OrderStatusCard extends StatelessWidget {
-  const OrderStatusCard({super.key, required this.summary, required this.etaMinutes, required this.step});
+  const OrderStatusCard({super.key, required this.summary, required this.etaMinutes, required this.step, required this.mode});
 
   final OrderSummary summary;
   final int? etaMinutes;
 
   /// Paso alcanzado, desde 0.
   final int step;
+  final FulfillmentMode mode;
 
   @override
   Widget build(BuildContext context) {
@@ -42,13 +48,13 @@ class OrderStatusCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (etaMinutes case final minutes?) ...[const SizedBox(width: AppSpacing.md), _Eta(minutes)],
+                if (etaMinutes case final minutes?) ...[const SizedBox(width: AppSpacing.md), _Eta(minutes, label: mode == FulfillmentMode.dineIn ? 'Llega en' : 'Listo en')],
               ],
             ),
             const SizedBox(height: 18),
             Row(
               children: [
-                for (final (index, label) in _steps.indexed) ...[
+                for (final (index, label) in _stepsOf(mode).indexed) ...[
                   if (index > 0) const SizedBox(width: AppSpacing.sm),
                   Expanded(child: _Step(label: label, reached: index <= step)),
                 ],
@@ -62,9 +68,10 @@ class OrderStatusCard extends StatelessWidget {
 }
 
 class _Eta extends StatelessWidget {
-  const _Eta(this.minutes);
+  const _Eta(this.minutes, {required this.label});
 
   final int minutes;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +85,7 @@ class _Eta extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text('Llega en', style: TextStyle(fontSize: AppFonts.sizeXs, color: c.onDeep.withValues(alpha: 0.8))),
+          Text(label, style: TextStyle(fontSize: AppFonts.sizeXs, color: c.onDeep.withValues(alpha: 0.8))),
           Text('$minutes min', style: AppFonts.title(fontSize: AppFonts.sizeLg, color: c.onDeep)),
         ],
       ),

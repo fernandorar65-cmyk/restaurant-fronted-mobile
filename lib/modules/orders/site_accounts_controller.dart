@@ -110,7 +110,7 @@ class SiteAccountsController extends ChangeNotifier {
   /// Cuentas que cumplen el filtro y la búsqueda, ordenadas.
   List<SiteAccountRow> get matchingRows => _rows
       .where((row) => row.matches(_filter))
-      .where((row) => 'mesa ${row.attention.tableNumber} ${row.attention.guestName ?? ''}'.toLowerCase().contains(_search))
+      .where((row) => '${row.attention.placeLabel} ${row.attention.guestName ?? ''}'.toLowerCase().contains(_search))
       .toList()
     ..sort(SiteAccountRow.compare);
 

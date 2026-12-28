@@ -25,10 +25,10 @@ class BoardCard {
 
 /// Pedido de avance de una comanda al siguiente estado.
 class AdvancePayload {
-  const AdvancePayload({required this.key, required this.tableNumber, required this.products, required this.to});
+  const AdvancePayload({required this.key, required this.placeLabel, required this.products, required this.to});
 
   final String key;
-  final String tableNumber;
+  final String placeLabel;
   final List<OrderedProduct> products;
   final OrderedProductStatus to;
 }
